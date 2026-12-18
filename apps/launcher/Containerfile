@@ -1,0 +1,25 @@
+# The launcher (github.com/vwfox/pi-start) as an image of its own, for the portal's app store. On
+# the Pi the start page is static files behind nginx; in the portal a small server of its own
+# (portal/server/server.mjs, no Node packages) hands out the pictures and keeps each user's
+# choices in the volume. build-image.sh prepares the context:
+#
+#   pi-start/    a commit of github.com/vwfox/pi-start (git archive), maybe with the working tree over it
+
+FROM docker.io/library/node:22-alpine
+ARG REVISION=unknown
+LABEL org.opencontainers.image.source="https://github.com/vwfox/pi-start" \
+      org.opencontainers.image.revision="${REVISION}" \
+      org.opencontainers.image.title="launcher"
+WORKDIR /app
+COPY pi-start/html ./html
+COPY pi-start/portal/server/server.mjs ./server.mjs
+# the volume of the installation: the users' choices (prefs/) and the list of the route's page
+RUN mkdir -p /data && chown node:node /data
+ENV NODE_ENV=production \
+    LAUNCHER_PORT=8098 \
+    LAUNCHER_HTML=/app/html \
+    LAUNCHER_DATA=/data
+USER node
+VOLUME /data
+EXPOSE 8098
+CMD ["node", "--max-old-space-size=48", "server.mjs"]
