@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Habits (github.com/vwfox/habits) as an application that brings its own container. The image is
+     built by apps/habits/build-image.sh from a commit of the habits repository; tools/Catalog.java
+     pins image:… to its digest before signing.
+
+     What it needs: an MQTT broker (Mosquitto, installed with it) and the platform's service
+     registry, to offer habits.HabitTracker@1.0.0 (events() BROADCAST) for ddsr-flow. What the
+     operator gives: the household name (part of the implementation id, so only at installation)
+     and the time zone the reset schedule runs in. Data and history live in the volume.
+
+     The page in the portal: a UI module (view.habits, built in the habits repository with
+     `pnpm build:portal`) shows the page of Habits in the portal's menu, for the role habits-user.
+     It calls the server through the route `app` (ADR-0008): /api/habits/app → port 8095 of the
+     pod, with the token of the portal's session and the permission habits.app:use.
+     tools/Catalog.java puts the module's zip into the catalogue's repository and its digest into
+     this package; HABITS_UI names the zip (default ../habits/dist-portal/view.habits.zip). -->
+<app:AppPackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:app="https://iwoms.org/portal/app/1.0"
+    id="habits" version="0.2.5" kind="application" name="Habits" vendor="vwfox" license="EPL-2.0"
+    homepage="https://github.com/vwfox/habits" maturity="Vorschau"
+    summary="Wiederkehrende Aufgaben und Listen; jedes Erledigen ist ein Ereignis für Abläufe"
+    changes="Habits meldet sich mit dem Token seines Clients bei der Service-Registry des Portals an: der Dienst habits.HabitTracker ist erreichbar, die Anzeige DDSR wird grün.">
+  <description>Wiederkehrende Aufgaben als Buttons und vordefinierte Listen zum Abhaken. Jedes Erledigen ist ein Ereignis: Habits bietet es als Dienst habits.HabitTracker über die Service-Registry an, sodass ein Ablauf in ddsr-flow darauf reagieren kann.
+
+Läuft im eigenen Container. Die Seite von Habits erscheint im Menü des Portals für alle mit der Rolle habits-user; sie spricht über die Route /api/habits/app mit dem Server.</description>
+  <categories>productivity</categories>
+  <categories>home</categories>
+  <keywords>habits</keywords>
+  <keywords>gewohnheiten</keywords>
+  <keywords>listen</keywords>
+  <keywords>aufgaben</keywords>
+  <requirements name="mqtt" namespace="messaging" filter="(type=mqtt)" access="read" onMissing="install" label="MQTT-Broker"/>
+  <requirements name="registry" namespace="registry" filter="(type=ddsr)" access="read" onMissing="fail" label="Service-Registry"/>
+  <configuration name="household" label="Name des Haushalts" description="Teil der Kennung des Dienstes (habits:NAME). Nur bei der Installation: Abläufe, die auf den Dienst hören, fänden ihn unter einem neuen Namen nicht mehr." type="string" required="true" defaultValue="home" fixed="true"/>
+  <configuration name="timeZone" label="Zeitzone" description="In ihr laufen die Zeitpläne, nach denen Listen zurückgesetzt werden." type="string" defaultValue="Europe/Berlin"/>
+  <configuration name="registryClient" label="Client für die Service-Registry" description="Mit diesem Client meldet Habits seinen Dienst bei der Service-Registry an. Vorher unter Berechtigungen → Clients anlegen, mit der Rolle service-provider." type="string" required="true" defaultValue="habits"/>
+  <configuration name="registry-secret" label="Secret des Clients" description="Das Secret, das beim Anlegen des Clients einmal angezeigt wird." type="secret" required="true"/>
+  <uiModules id="view.habits" label="Habits" icon="check" permission="habits.app:use"
+      artifact="org.vwfox.habits:view.habits:0.2.5:zip" sha256="file:${HABITS_UI:-../habits/dist-portal/view.habits.zip}"/>
+  <permissions id="habits.app:use" label="Habits benutzen"/>
+  <roles name="habits-user" label="Habits – benutzen">
+    <permissions>habits.app:use</permissions>
+  </roles>
+  <capabilities namespace="portal.route">
+    <attributes key="name" value="app"/>
+    <attributes key="port" value="8095"/>
+    <attributes key="permission" value="habits.app:use"/>
+    <attributes key="label" value="Habits"/>
+  </capabilities>
+  <containers name="habits" image="image:ghcr.io/vwfox/habits:0.2.5">
+    <env key="HABITS_NAME" value="${config.household}"/>
+    <env key="TZ" value="${config.timeZone}"/>
+    <env key="DDSR_BROKER_URL" value="${registry.url}"/>
+    <env key="DDSR_MQTT_URL" value="${mqtt.url}"/>
+    <env key="DDSR_TOKEN_URI" value="${registry.token}"/>
+    <env key="DDSR_CLIENT_ID" value="${config.registryClient}"/>
+    <env key="DDSR_CLIENT_SECRET_FILE" value="/run/secrets/portal/registry-secret"/>
+    <volumes name="data" path="/data"/>
+    <!-- not generated: the operator's value of the field registry-secret -->
+    <secrets name="registry-secret" target="/run/secrets/portal"/>
+  </containers>
+</app:AppPackage>

@@ -1,0 +1,4 @@
+# build output: signed packages, trust snippet
+/dist/
+# the private signing key; only publisher.pub and publisher.name belong in the repository
+/keys/
