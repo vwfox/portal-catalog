@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The launcher (github.com/vwfox/pi-start): the start page of the Pi as an application of the
+     portal. The image is built by apps/launcher/build-image.sh from a commit of pi-start;
+     tools/Catalog.java pins image:… to its digest before signing.
+
+     The page in the portal: a UI module (view.launcher, built in pi-start/portal with
+     `npm run build`) shows clock, pictures and a bar with the applications of the portal the user
+     may open, and links of their own. It calls its server through the route `app` (ADR-0008):
+     /api/launcher/app → port 8098 of the pod, with the token of the portal's session and the
+     permission launcher.app:use. The server hands out the pictures and keeps what each user chose
+     (bar, order, colours, links) in the volume, under the subject of their token.
+     LAUNCHER_UI names the module's zip (default ../pi-start/dist-portal/view.launcher.zip). -->
+<app:AppPackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:app="https://iwoms.org/portal/app/1.0"
+    id="launcher" version="0.1.4" kind="application" name="Launcher" vendor="vwfox"
+    homepage="https://github.com/vwfox/pi-start" maturity="Vorschau"
+    summary="Startseite mit Uhr, Bildern und einer Leiste mit den Anwendungen des Portals"
+    changes="Beide Darstellungen zeigen dieselben Kacheln: die Anwendungen des Portals (DDSR-Dienst PortalApps), dann die eigene Liste des Launchers, mit denselben Symbolen; neue Anwendungen erscheinen ohne Neuladen. Die eigene Seite zeigt den im Portal angemeldeten Benutzer. Symbole ohne Schatten, Leiste ohne Rahmen.">
+  <description>Die Startseite des Pi im Portal: Uhr und Gruß über wechselnden Fotos (auch mit 3D-Effekt), darunter eine Leiste aus Glas mit den Anwendungen.
+
+Die Kacheln sind die Einträge des Portal-Menüs, die der angemeldete Benutzer öffnen darf; eine Kachel öffnet die Anwendung im Portal. Jeder Benutzer legt selbst fest, was in seiner Leiste liegt, in welcher Reihenfolge und in welcher Farbe, und kann eigene Links dazulegen. Das bewahrt der Launcher in seinem Volume auf.</description>
+  <categories>home</categories>
+  <categories>productivity</categories>
+  <keywords>startseite</keywords>
+  <keywords>launcher</keywords>
+  <keywords>dashboard</keywords>
+  <uiModules id="view.launcher" label="Launcher" icon="home" permission="launcher.app:use"
+      artifact="org.vwfox.pi-start:view.launcher:0.1.4:zip" sha256="faafb5846a7558b1ea6957cdb60b85f556bcfbabff09a428d61e472abd456ba1"/>
+  <permissions id="launcher.app:use" label="Launcher benutzen"/>
+  <roles name="launcher-user" label="Launcher – benutzen">
+    <permissions>launcher.app:use</permissions>
+  </roles>
+  <capabilities namespace="portal.route">
+    <attributes key="name" value="app"/>
+    <attributes key="port" value="8098"/>
+    <attributes key="permission" value="launcher.app:use"/>
+    <attributes key="label" value="Launcher"/>
+  </capabilities>
+  <containers name="launcher" image="ghcr.io/vwfox/pi-start@sha256:bf7ca395ff117c770bcd72052e0eba51465946efef2f4605376f07791f85c75c">
+    <volumes name="data" path="/data"/>
+  </containers>
+</app:AppPackage>

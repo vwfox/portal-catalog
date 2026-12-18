@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<app:CatalogIndex xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:app="https://iwoms.org/portal/app/1.0" source="vwfox" sequence="1797602766" issued="2026-12-18T14:06:06Z">
+  <catalog name="Haus und Automation">
+  <categories id="home" label="Haus und Geräte"/>
+  <categories id="productivity" label="Produktivität"/>
+  <namespaces namespace="messaging" label="Nachrichten-Broker"/>
+  <namespaces namespace="registry" label="Service-Registry"/>
+</catalog>
+  <entries id="habits" version="0.2.5" path="packages/habits-0.2.5.xmi" sha256="5b68f5eff355c479a2e78718f2925233c17ccec852931f562075109d1542a816"/>
+  <entries id="launcher" version="0.1.4" path="packages/launcher-0.1.4.xmi" sha256="687434b8eb69bb4bfe865fdb044ad0350b59867a569d0d6361c2346ea355c283"/>
+</app:CatalogIndex>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- This catalogue as a source of a portal (ADR-0007): the entry for sources.xmi in the app
+     store's data directory. The publisher must also be in the portal's trust-operator.xmi
+     (dist/trust/publisher.xmi). Compare indexKey with the key the publisher announces
+     elsewhere before adding it: the portal takes it as given. -->
+<app:CatalogSources xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:app="https://iwoms.org/portal/app/1.0">
+  <sources id="vwfox" label="vwfox" kind="http" location="https://vwfox.github.io/portal-catalog/catalog/" indexKey="MCowBQYDK2VwAyEAeS/6WHWD3HnSdZddUnuCDXfW6jNGuxw0+GWCl7N/Hy0=" refreshMinutes="60">
+    <publishers>vwfox</publishers>
+    <scopes>habits</scopes>
+    <scopes>launcher</scopes>
+  </sources>
+</app:CatalogSources>

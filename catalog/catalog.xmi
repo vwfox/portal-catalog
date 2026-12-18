@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The catalogue of this source: its categories and the readable names of the capability
+     namespaces its packages ask for. The packages are added next to it by tools/Catalog.java. -->
+<app:Catalog xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:app="https://iwoms.org/portal/app/1.0" name="Haus und Automation">
+  <categories id="home" label="Haus und Geräte"/>
+  <categories id="productivity" label="Produktivität"/>
+  <namespaces namespace="messaging" label="Nachrichten-Broker"/>
+  <namespaces namespace="registry" label="Service-Registry"/>
+</app:Catalog>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The publisher of this catalogue, for the trust store of a portal (trust.xmi): it may sign
+     these applications and nothing else, no system or platform packages. -->
+<app:TrustStore xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:app="https://iwoms.org/portal/app/1.0">
+  <publishers name="vwfox" publicKey="MCowBQYDK2VwAyEALwHojxOF17Z/90DpkjK1fAeyULXp5smxnIVOPX9our4=">
+    <scopes>habits</scopes>
+    <scopes>launcher</scopes>
+  </publishers>
+</app:TrustStore>
