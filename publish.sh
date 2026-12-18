@@ -60,9 +60,15 @@ if [ "$IMAGES" = yes ]; then
   done
 fi
 
-work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+base=$(mktemp -d)
+work="$base/catalog"
+trap 'rm -rf "$base"' EXIT
+mkdir "$work"
 git ls-files -z | tar --null -T - -cf - | tar -x -C "$work"
+# what the packages take from next to this repository (../habits/dist-portal/…, ../pi-start/…)
+for neighbour in "$(dirname "$HERE")"/*; do
+  [ "$neighbour" = "$HERE" ] || ln -s "$neighbour" "$base/"
+done
 # the keys stay here: the copy only links to them, and dist/ never contains them
 ln -s "$HERE/keys" "$work/keys"
 (cd "$work" && CATALOG_URL="$CATALOG_URL" java tools/Catalog.java build && java tools/Catalog.java verify)
@@ -79,7 +85,7 @@ fi
 
 # dist/ as the only content of the branch, one commit per publication
 pages=$(mktemp -d)
-trap 'rm -rf "$work" "$pages"' EXIT
+trap 'rm -rf "$base" "$pages"; git worktree prune' EXIT
 git worktree add -q --detach "$pages"
 (
   cd "$pages"
@@ -88,7 +94,7 @@ git worktree add -q --detach "$pages"
   else
     git checkout -q --orphan "$PAGES_BRANCH"
   fi
-  git rm -rq --ignore-unmatch . >/dev/null
+  git rm -rqf --ignore-unmatch . >/dev/null
   cp -R "$work/dist/." .
   touch .nojekyll
   git add -A
@@ -97,4 +103,4 @@ git worktree add -q --detach "$pages"
   echo "published sequence $sequence on $PAGES_BRANCH"
 )
 git worktree remove --force "$pages"
-echo "subscribe with dist/source.xmi of this run: ${CATALOG_URL}../source.xmi, publisher ${CATALOG_URL}../trust/publisher.xmi"
+echo "to subscribe: ${CATALOG_URL%catalog/}source.xmi, the publisher: ${CATALOG_URL%catalog/}trust/publisher.xmi"
