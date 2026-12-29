@@ -11,9 +11,10 @@
      Not yet: a UI module of its own (the entry in the menu is the route's, switched on by the
      operator), and calls to the portal's registry, which wants a token the server does not fetch. -->
 <app:AppPackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:app="https://iwoms.org/portal/app/1.0"
-    id="flow" version="0.1.0" kind="application" name="Flow" vendor="vwfox" license="EPL-2.0"
+    id="flow" version="0.1.1" kind="application" name="Flow" vendor="vwfox" license="EPL-2.0"
     homepage="https://github.com/vwfox/ddsr-flow" maturity="Vorschau"
-    summary="Abläufe mit DDSR-Diensten als Bausteinen entwerfen und ausführen">
+    summary="Abläufe mit DDSR-Diensten als Bausteinen entwerfen und ausführen"
+    changes="Das Image gibt es für amd64 und arm64 (Raspberry Pi mit 64-Bit-System); das Paket nennt die Prüfsumme des Multi-Arch-Index. 0.1.0 verwies auf eine Prüfsumme, die die Registry nicht kennt.">
   <description>Flow ist ein Werkzeug für Abläufe: Dienste der Service-Registry, Formulare, Zustände, Regeln und Datenbanken werden als Bausteine auf einer Fläche verbunden und vom Server ausgeführt, teils über ein eingebettetes Node-RED.
 
 Der Editor zeigt jeden Ablauf live: laufende Token, Werte der Instanzen und Fehler. Abläufe, Bereitstellungen und Daten liegen im Volume der Installation.</description>
@@ -33,7 +34,7 @@ Der Editor zeigt jeden Ablauf live: laufende Token, Werte der Instanzen und Fehl
     <attributes key="permission" value="flow.app:use"/>
     <attributes key="label" value="Flow"/>
   </capabilities>
-  <containers name="server" image="image:ghcr.io/vwfox/ddsr-flow:0.1.0">
+  <containers name="server" image="image:ghcr.io/vwfox/ddsr-flow:0.1.1">
     <!-- forms and pages for every caller: the gateway let only holders of flow.app:use through -->
     <env key="DDSR_FLOW_FORMS_LAN" value="1"/>
     <volumes name="data" path="/data"/>

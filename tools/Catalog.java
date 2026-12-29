@@ -2,6 +2,11 @@
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,6 +21,7 @@ import java.security.PublicKey;
 import java.security.Signature;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.X509EncodedKeySpec;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Comparator;
@@ -41,6 +47,7 @@ import org.w3c.dom.Element;
  *   java tools/Catalog.java build [--local-images] dist/catalog/ (signed packages, signed index.xmi),
  *                                                  dist/trust/publisher.xmi, dist/source.xmi, dist/SHA256SUMS
  *   java tools/Catalog.java verify                 checks index and packages in dist/ against source.pub and publisher.pub
+ *   java tools/Catalog.java digest REF...          the digest the registry serves for each image, as build pins it
  * </pre>
  *
  * The index (ADR-0007, 2) lists every package with its SHA-256 and carries a sequence, higher with
@@ -52,7 +59,8 @@ import org.w3c.dom.Element;
  *
  * A package names its images as {@code image:REF}; build pins each to a digest before signing,
  * because the app store accepts only images pinned by digest. Without --local-images the image is
- * pulled from its registry and pinned to the registry's digest: only what can be pulled is
+ * pinned to the digest its registry serves for the tag, read from the registry itself (for a
+ * multi-arch image the index, whose manifests must all be there): only what can be pulled is
  * signed. With --local-images it is pinned to the local image id, for a portal on the same machine.
  *
  * A package's UI module (uiModules: a zip with manifest.json and the module's files) names its
@@ -89,8 +97,13 @@ public class Catalog {
 				case "keygen-source" -> keygenSource(args.length > 1 ? args[1] : null);
 				case "build" -> build(List.of(args).contains("--local-images"));
 				case "verify" -> verify();
+				case "digest" -> {
+					for (String reference : List.of(args).subList(1, args.length)) {
+						System.out.println(registryImage(reference));
+					}
+				}
 				default -> {
-					System.err.println("usage: java tools/Catalog.java keygen NAME | keygen-source ID | build [--local-images] | verify");
+					System.err.println("usage: java tools/Catalog.java keygen NAME | keygen-source ID | build [--local-images] | verify | digest REF...");
 					System.exit(2);
 				}
 			}
@@ -317,13 +330,128 @@ public class Catalog {
 		return parts[0].replace('.', '/') + "/" + parts[1] + "/" + parts[2] + "/" + parts[1] + "-" + parts[2] + classifier + "." + type;
 	}
 
-	/** The registry's digest of the image, after pulling it: REPOSITORY@sha256:… */
+	/** What a manifest request accepts: a multi-arch index first, else a single image's manifest. */
+	private static final String MANIFESTS = "application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, "
+			+ "application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json";
+	private static final HttpClient HTTP = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(20)).build();
+
+	/**
+	 * The digest of the image as its registry serves it, REPOSITORY@sha256:…: the SHA-256 of the
+	 * manifest the tag names, read from the registry, not from the local copy (whose RepoDigests may
+	 * name a digest the engine computed itself and the registry never had, found on 29.12.2026). For a
+	 * multi-arch image it is the index; every manifest the index names must be there.
+	 */
 	static String registryImage(String reference) throws Exception {
-		String repository = repository(reference);
-		run(engine(), "pull", "-q", reference);
-		String digests = run(engine(), "image", "inspect", "--format", "{{range .RepoDigests}}{{println .}}{{end}}", reference);
-		return digests.lines().map(String::strip).filter(d -> d.startsWith(repository + "@sha256:")).findFirst()
-				.orElseThrow(() -> new IllegalStateException("no digest of " + repository + " for " + reference + " after pulling it"));
+		String[] parts = registryParts(reference);
+		String base = "https://" + parts[0] + "/v2/" + parts[1];
+		HttpResponse<byte[]> response = registryGet(parts[0], parts[1], base + "/manifests/" + parts[2]);
+		if (response.statusCode() != 200) {
+			throw new IllegalStateException(reference + ": the registry answers " + response.statusCode() + " (pushed? readable for this machine?)");
+		}
+		byte[] manifest = response.body();
+		String digest = "sha256:" + sha256(manifest);
+		String told = response.headers().firstValue("Docker-Content-Digest").orElse(digest);
+		if (!told.equals(digest)) {
+			throw new IllegalStateException(reference + ": the registry names " + told + " for a manifest whose SHA-256 is " + digest);
+		}
+		String text = new String(manifest, StandardCharsets.UTF_8);
+		if (text.contains("\"manifests\"")) {
+			List<String> platforms = new ArrayList<>();
+			Matcher child = Pattern.compile("\"digest\"\\s*:\\s*\"(sha256:[0-9a-f]{64})\"[^}]*?\"platform\"\\s*:\\s*\\{([^}]*)\\}").matcher(text);
+			while (child.find()) {
+				String platform = field(child.group(2), "os") + "/" + field(child.group(2), "architecture");
+				int code = registryGet(parts[0], parts[1], base + "/manifests/" + child.group(1)).statusCode();
+				if (code != 200) {
+					throw new IllegalStateException(reference + ": the index names " + child.group(1) + " for " + platform + ", the registry answers " + code);
+				}
+				if (!platform.startsWith("unknown/")) { // attestations
+					platforms.add(platform);
+				}
+			}
+			System.out.println("  " + reference + ": index for " + String.join(", ", platforms));
+		} else {
+			System.out.println("  " + reference + ": one platform only (no index)");
+		}
+		return repository(reference) + "@" + digest;
+	}
+
+	private static String field(String json, String name) {
+		Matcher value = Pattern.compile("\"" + name + "\"\\s*:\\s*\"([^\"]*)\"").matcher(json);
+		return value.find() ? value.group(1) : "unknown";
+	}
+
+	/** registry host, repository, tag or digest of REF; docker.io's images as Docker Hub names them. */
+	static String[] registryParts(String reference) {
+		String name = reference;
+		String tag = "latest";
+		if (name.contains("@")) {
+			tag = name.substring(name.indexOf('@') + 1);
+			name = name.substring(0, name.indexOf('@'));
+		} else if (name.lastIndexOf(':') > name.lastIndexOf('/')) {
+			tag = name.substring(name.lastIndexOf(':') + 1);
+			name = name.substring(0, name.lastIndexOf(':'));
+		}
+		String first = name.contains("/") ? name.substring(0, name.indexOf('/')) : "";
+		boolean host = first.contains(".") || first.contains(":") || first.equals("localhost");
+		String registry = host ? first : "docker.io";
+		String repository = host ? name.substring(first.length() + 1) : name;
+		if (registry.equals("docker.io")) {
+			registry = "registry-1.docker.io";
+			repository = repository.contains("/") ? repository : "library/" + repository;
+		}
+		return new String[] { registry, repository, tag };
+	}
+
+	/** A GET of the registry; on 401 with the bearer token its realm hands out (anonymous, or with the engine's login). */
+	static HttpResponse<byte[]> registryGet(String registry, String repository, String url) throws Exception {
+		HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(url)).header("Accept", MANIFESTS).timeout(Duration.ofSeconds(60));
+		HttpResponse<byte[]> response = HTTP.send(request.build(), HttpResponse.BodyHandlers.ofByteArray());
+		String challenge = response.headers().firstValue("WWW-Authenticate").orElse("");
+		if (response.statusCode() != 401 || !challenge.regionMatches(true, 0, "Bearer ", 0, 7)) {
+			return response;
+		}
+		String realm = field(challenge.replace("=", ":").replaceAll("(\\w+):\"", "\"$1\":\""), "realm");
+		String service = field(challenge.replace("=", ":").replaceAll("(\\w+):\"", "\"$1\":\""), "service");
+		String scope = "repository:" + repository + ":pull";
+		HttpRequest.Builder token = HttpRequest.newBuilder(URI.create(realm + "?service=" + URLEncoder.encode(service, StandardCharsets.UTF_8)
+				+ "&scope=" + URLEncoder.encode(scope, StandardCharsets.UTF_8))).timeout(Duration.ofSeconds(30));
+		String login = engineLogin(registry);
+		if (login != null) {
+			token.header("Authorization", "Basic " + login);
+		}
+		String answer = new String(HTTP.send(token.build(), HttpResponse.BodyHandlers.ofByteArray()).body(), StandardCharsets.UTF_8);
+		String bearer = field(answer, "token");
+		if (bearer.equals("unknown")) {
+			bearer = field(answer, "access_token");
+		}
+		return HTTP.send(request.header("Authorization", "Bearer " + bearer).build(), HttpResponse.BodyHandlers.ofByteArray());
+	}
+
+	/** The engine's stored login for the registry (auth.json of podman, config.json of docker), Base64 user:secret; null without one. */
+	static String engineLogin(String registry) throws IOException {
+		List<Path> files = new ArrayList<>();
+		for (String variable : List.of("REGISTRY_AUTH_FILE")) {
+			if (System.getenv(variable) != null) {
+				files.add(Path.of(System.getenv(variable)));
+			}
+		}
+		if (System.getenv("XDG_RUNTIME_DIR") != null) {
+			files.add(Path.of(System.getenv("XDG_RUNTIME_DIR"), "containers", "auth.json"));
+		}
+		String home = System.getProperty("user.home");
+		files.add(Path.of(home, ".config", "containers", "auth.json"));
+		files.add(Path.of(home, ".docker", "config.json"));
+		String key = registry.equals("registry-1.docker.io") ? "(?:https://index\\.docker\\.io/v1/|docker\\.io)" : Pattern.quote(registry);
+		Pattern entry = Pattern.compile("\"" + key + "\"\\s*:\\s*\\{[^}]*\"auth\"\\s*:\\s*\"([^\"]+)\"");
+		for (Path file : files) {
+			if (Files.isReadable(file)) {
+				Matcher found = entry.matcher(Files.readString(file));
+				if (found.find()) {
+					return found.group(1);
+				}
+			}
+		}
+		return null;
 	}
 
 	/** The local image id, sha256:…, for a portal on the machine the image was built on. */

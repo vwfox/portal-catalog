@@ -55,7 +55,12 @@ if [ "$IMAGES" = yes ]; then
       echo "would push $image"
     else
       echo "pushing $image"
-      "$ENGINE" push -q "$image"
+      if [ "$ENGINE" = podman ] && podman manifest exists "$image" 2>/dev/null; then
+        # a multi-arch image: the index and the images of all its platforms
+        podman manifest push -q --all "$image" "docker://$image"
+      else
+        "$ENGINE" push -q "$image"
+      fi
     fi
   done
 fi
