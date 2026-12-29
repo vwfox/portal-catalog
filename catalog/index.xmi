@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<app:CatalogIndex xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:app="https://iwoms.org/portal/app/1.0" source="vwfox" sequence="1798555322" issued="2026-12-29T14:42:02Z">
+<app:CatalogIndex xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:app="https://iwoms.org/portal/app/1.0" source="vwfox" sequence="1798567230" issued="2026-12-29T18:00:30Z">
   <catalog name="Haus und Automation">
   <categories id="home" label="Haus und Geräte"/>
   <categories id="productivity" label="Produktivität"/>
   <namespaces namespace="messaging" label="Nachrichten-Broker"/>
   <namespaces namespace="registry" label="Service-Registry"/>
 </catalog>
-  <entries id="flow" version="0.1.0" path="packages/flow-0.1.0.xmi" sha256="fbcf607c379f9cb8506a5fbca3409adea40fa471ade799213c9d5b54c4144012"/>
+  <entries id="flow" version="0.1.1" path="packages/flow-0.1.1.xmi" sha256="a284783366ca163e4c7b16ac0b68b652eac6d00512b4b8af5102b4fc614549d1"/>
   <entries id="habits" version="0.2.5" path="packages/habits-0.2.5.xmi" sha256="5b68f5eff355c479a2e78718f2925233c17ccec852931f562075109d1542a816"/>
-  <entries id="launcher" version="0.1.4" path="packages/launcher-0.1.4.xmi" sha256="687434b8eb69bb4bfe865fdb044ad0350b59867a569d0d6361c2346ea355c283"/>
+  <entries id="launcher" version="0.1.4" path="packages/launcher-0.1.4.xmi" sha256="ba99a3dc6285ddd792da8f59a38e16233ace002bcaaddb41a143575a82726449"/>
 </app:CatalogIndex>

@@ -35,7 +35,7 @@ Die Kacheln sind die Einträge des Portal-Menüs, die der angemeldete Benutzer �
     <attributes key="permission" value="launcher.app:use"/>
     <attributes key="label" value="Launcher"/>
   </capabilities>
-  <containers name="launcher" image="ghcr.io/vwfox/pi-start@sha256:bf7ca395ff117c770bcd72052e0eba51465946efef2f4605376f07791f85c75c">
+  <containers name="launcher" image="ghcr.io/vwfox/pi-start@sha256:d56dc0630fee1ae3a6872495b62a3d4b23f749b6c29e9bf45cad5a96f9526ddf">
     <volumes name="data" path="/data"/>
   </containers>
 </app:AppPackage>
