@@ -1,0 +1,27 @@
+# ddsr-flow (github.com/vwfox/ddsr-flow) as an image of its own, for the portal's app store: the flow
+# server with the engine, the embedded Node-RED and the editor. On the Pi the same bundle is bind-
+# mounted into a Node-only image (dev/deploy-pi.sh); here it is in the image. build-image.sh prepares
+# the context:
+#
+#   app/    the production bundle of @ddsr-flow/server (pnpm deploy --prod), editor build included
+
+FROM docker.io/library/node:22-bookworm-slim
+ARG REVISION=unknown
+LABEL org.opencontainers.image.source="https://github.com/vwfox/ddsr-flow" \
+      org.opencontainers.image.revision="${REVISION}" \
+      org.opencontainers.image.title="ddsr-flow"
+WORKDIR /app
+COPY --chown=root:root app/ ./
+# the volume of the installation: flow models, deployments, Node-RED's user directory, databases
+RUN mkdir -p /data && chown node:node /data
+# behind the portal's gateway: the route /api/flow/app leads here with the prefix taken off, the
+# pages carry it as <base href> (DDSR_FLOW_BASE_PATH)
+ENV NODE_ENV=production \
+    DDSR_FLOW_PORT=1890 \
+    DDSR_FLOW_HOST=0.0.0.0 \
+    DDSR_FLOW_DATA=/data \
+    DDSR_FLOW_BASE_PATH=/api/flow/app
+USER node
+VOLUME /data
+EXPOSE 1890
+CMD ["node", "dist/main.js"]

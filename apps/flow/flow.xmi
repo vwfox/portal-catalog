@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ddsr-flow (github.com/vwfox/ddsr-flow): flows with DDSR services as nodes, as an application of
+     the portal. The image is built by apps/flow/build-image.sh from the workspace of ddsr-flow;
+     tools/Catalog.java pins image:… to its digest before signing.
+
+     The page in the portal: the route `app` (ADR-0008) leads /api/flow/app to port 1890 of the pod,
+     with the prefix taken off; the server writes it into its pages as <base href>
+     (DDSR_FLOW_BASE_PATH). The gateway lets through only who holds flow.app:use. The flows, the
+     deployments, Node-RED's user directory and the databases of the flows lie in the volume.
+
+     Not yet: a UI module of its own (the entry in the menu is the route's, switched on by the
+     operator), and calls to the portal's registry, which wants a token the server does not fetch. -->
+<app:AppPackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:app="https://iwoms.org/portal/app/1.0"
+    id="flow" version="0.1.0" kind="application" name="Flow" vendor="vwfox" license="EPL-2.0"
+    homepage="https://github.com/vwfox/ddsr-flow" maturity="Vorschau"
+    summary="Abläufe mit DDSR-Diensten als Bausteinen entwerfen und ausführen">
+  <description>Flow ist ein Werkzeug für Abläufe: Dienste der Service-Registry, Formulare, Zustände, Regeln und Datenbanken werden als Bausteine auf einer Fläche verbunden und vom Server ausgeführt, teils über ein eingebettetes Node-RED.
+
+Der Editor zeigt jeden Ablauf live: laufende Token, Werte der Instanzen und Fehler. Abläufe, Bereitstellungen und Daten liegen im Volume der Installation.</description>
+  <categories>productivity</categories>
+  <categories>home</categories>
+  <keywords>flow</keywords>
+  <keywords>ablauf</keywords>
+  <keywords>ddsr</keywords>
+  <keywords>node-red</keywords>
+  <permissions id="flow.app:use" label="Flow benutzen: Abläufe entwerfen, bereitstellen und auslösen"/>
+  <roles name="flow-user" label="Flow – benutzen">
+    <permissions>flow.app:use</permissions>
+  </roles>
+  <capabilities namespace="portal.route">
+    <attributes key="name" value="app"/>
+    <attributes key="port" value="1890"/>
+    <attributes key="permission" value="flow.app:use"/>
+    <attributes key="label" value="Flow"/>
+  </capabilities>
+  <containers name="server" image="image:ghcr.io/vwfox/ddsr-flow:0.1.0">
+    <!-- forms and pages for every caller: the gateway let only holders of flow.app:use through -->
+    <env key="DDSR_FLOW_FORMS_LAN" value="1"/>
+    <volumes name="data" path="/data"/>
+  </containers>
+</app:AppPackage>
