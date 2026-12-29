@@ -6,6 +6,7 @@
 <app:CatalogSources xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:app="https://iwoms.org/portal/app/1.0">
   <sources id="vwfox" label="vwfox" kind="http" location="https://vwfox.github.io/portal-catalog/catalog/" indexKey="MCowBQYDK2VwAyEAeS/6WHWD3HnSdZddUnuCDXfW6jNGuxw0+GWCl7N/Hy0=" refreshMinutes="60">
     <publishers>vwfox</publishers>
+    <scopes>flow</scopes>
     <scopes>habits</scopes>
     <scopes>launcher</scopes>
   </sources>
