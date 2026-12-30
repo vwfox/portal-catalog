@@ -20,10 +20,10 @@
      urgency (low, normal, high, critical) and for as long as the sender asked. -->
 <app:AppPackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:app="https://iwoms.org/portal/app/1.0"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-    id="launcher" version="0.2.0" kind="application" name="Launcher" vendor="vwfox"
+    id="launcher" version="0.2.1" kind="application" name="Launcher" vendor="vwfox"
     homepage="https://github.com/vwfox/pi-start" maturity="Vorschau" ownTokens="true"
     summary="Startseite mit Uhr, Bildern und einer Leiste mit den Anwendungen des Portals"
-    changes="Benachrichtigungen: Andere Anwendungen und Dienste schicken über den DDSR-Dienst LauncherNotifications Mitteilungen an den Launcher, mit Dringlichkeit (Hinweis, Mitteilung, Wichtig, Dringend) und Anzeigedauer, an alle oder an einen Benutzer. Der Launcher zeigt sie sofort oben rechts an. Neues Recht „Benachrichtigungen senden“ (Rolle launcher-sender). Das Image gibt es jetzt auch für arm64 (Raspberry Pi)">
+    changes="Der Benachrichtigungsdienst wird unter der richtigen Adresse angekündigt: 0.2.0 nannte der Registry …/api/api/launcher/notifications, Aufrufe über DDSR endeten mit 404. Image und Oberfläche sind dieselben wie in 0.2.0 – Benachrichtigungen über DDSR mit Dringlichkeit und Anzeigedauer, die Seite aller Benachrichtigungen links neben der Startseite, auch für arm64.">
   <description>Die Startseite des Pi im Portal: Uhr und Gruß über wechselnden Fotos (auch mit 3D-Effekt), darunter eine Leiste aus Glas mit den Anwendungen.
 
 Die Kacheln sind die Einträge des Portal-Menüs, die der angemeldete Benutzer öffnen darf; eine Kachel öffnet die Anwendung im Portal. Jeder Benutzer legt selbst fest, was in seiner Leiste liegt, in welcher Reihenfolge und in welcher Farbe, und kann eigene Links dazulegen. Das bewahrt der Launcher in seinem Volume auf.
@@ -62,13 +62,14 @@ Die Kacheln sind die Einträge des Portal-Menüs, die der angemeldete Benutzer �
   <containers name="launcher" image="ghcr.io/vwfox/pi-start@sha256:ba22e4ee871d4b0669b1ad62eb80a9dbee7ef9bc17fe12142ba55e6b73b16007">
     <env key="LAUNCHER_DDSR_URL" value="${registry.url}"/>
     <env key="LAUNCHER_PUBLIC_URL" value="${registry.public}"/>
-    <env key="LAUNCHER_NOTIFY_PATH" value="/api/launcher/notifications"/>
+    <!-- below ${registry.public}, which already ends with /api -->
+    <env key="LAUNCHER_NOTIFY_PATH" value="/launcher/notifications"/>
     <!-- its own client (app-launcher), made by the app store; it names the provider at the broker -->
     <env key="LAUNCHER_DDSR_CLIENT_ID" value="${pod}"/>
     <env key="LAUNCHER_DDSR_TOKEN_URI" value="${identity.token}"/>
     <env key="LAUNCHER_DDSR_ISSUER" value="${identity.issuer}"/>
     <env key="LAUNCHER_DDSR_SECRET_FILE" value="/run/secrets/launcher_client_secret"/>
-    <env key="LAUNCHER_VERSION" value="0.2.0"/>
+    <env key="LAUNCHER_VERSION" value="0.2.1"/>
     <secrets name="launcher_client_secret" source="ddsr_client_secret" target="/run/secrets"/>
     <volumes name="data" path="/data"/>
   </containers>
