@@ -62,7 +62,8 @@ Die Kacheln sind die Einträge des Portal-Menüs, die der angemeldete Benutzer �
   <containers name="launcher" image="image:ghcr.io/vwfox/pi-start:0.2.0">
     <env key="LAUNCHER_DDSR_URL" value="${registry.url}"/>
     <env key="LAUNCHER_PUBLIC_URL" value="${registry.public}"/>
-    <env key="LAUNCHER_NOTIFY_PATH" value="/api/launcher/notifications"/>
+    <!-- below ${registry.public}, which already ends with /api -->
+    <env key="LAUNCHER_NOTIFY_PATH" value="/launcher/notifications"/>
     <!-- its own client (app-launcher), made by the app store; it names the provider at the broker -->
     <env key="LAUNCHER_DDSR_CLIENT_ID" value="${pod}"/>
     <env key="LAUNCHER_DDSR_TOKEN_URI" value="${identity.token}"/>
