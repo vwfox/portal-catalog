@@ -4,7 +4,7 @@
 #   apps/launcher/build-image.sh [commit]      default: HEAD of $PI_START_REPO
 #
 # Environment: PI_START_REPO (default ../pi-start next to this repository), IMAGE (default
-# ghcr.io/vwfox/pi-start:<version from launcher.xmi>), CONTAINER_ENGINE (podman or docker, default
+# the image launcher.xmi names), CONTAINER_ENGINE (podman or docker, default
 # podman), PLATFORMS (default linux/amd64,linux/arm64: one image for PCs and the Pi, as a manifest
 # list; with docker or a single platform a plain image), OVERLAY (paths of
 # the working tree laid over the commit, e.g. "html portal" to take changes not yet committed; the
@@ -15,8 +15,8 @@ ROOT=$(cd "$HERE/../.." && pwd)
 PI_START_REPO=${PI_START_REPO:-$ROOT/../pi-start}
 ENGINE=${CONTAINER_ENGINE:-podman}
 COMMIT=${1:-HEAD}
-VERSION=$(sed -n 's/.*id="launcher" version="\([^"]*\)".*/\1/p' "$HERE/launcher.xmi")
-IMAGE=${IMAGE:-ghcr.io/vwfox/pi-start:$VERSION}
+# the image the package names: a package version may keep the image of the one before
+IMAGE=${IMAGE:-$(sed -n 's/.*image="image:\([^"]*\)".*/\1/p' "$HERE/launcher.xmi")}
 
 REVISION=$(git -C "$PI_START_REPO" rev-parse "$COMMIT")
 context=$(mktemp -d)
