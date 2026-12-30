@@ -21,10 +21,10 @@
      urgency (low, normal, high, critical) and for as long as the sender asked. -->
 <app:AppPackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:app="https://iwoms.org/portal/app/1.0"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-    id="launcher" version="0.3.0" kind="application" name="Launcher" vendor="vwfox"
+    id="launcher" version="0.3.1" kind="application" name="Launcher" vendor="vwfox"
     homepage="https://github.com/vwfox/pi-start" maturity="Vorschau" ownTokens="true"
     summary="Startseite mit Uhr, Bildern und einer Leiste mit den Anwendungen des Portals"
-    changes="Alarme mit eigenen Knöpfen: Über den DDSR-Dienst LauncherMessages (1.1.0) legt der Absender bis zu vier Knöpfe fest, etwa „Fenster geschlossen“ und „Ignorieren“; jeder quittiert, answer sagt dem Absender, welcher gedrückt wurde. Die Benachrichtigungsseite hat zwei Tabs, Benachrichtigungen und offene Meldungen, die sich dort auch quittieren lassen. Meldungen lassen sich auf der Startseite ausblenden und von der Benachrichtigungsseite zurückholen. Neue Gestaltung: Glas, dezente Symbole, Animationen beim Quittieren, Schrift Manrope.">
+    changes="Eine Ansicht statt zwei: Im eigenen Tab (Darstellung „in neuem Tab“ mit der Seite der Route) zeigt der Launcher jetzt dasselbe wie im Portal, mit Benachrichtigungsseite, Wischen, Meldungen und ihren Knöpfen. Die Seite meldet sich dafür selbst über die Anmeldung des Portals an. Die Leiste zeigt die Anwendungen des Portals auch dort, wo das Portal keinen Dienst PortalApps hat.">
   <description>Die Startseite des Pi im Portal: Uhr und Gruß über wechselnden Fotos (auch mit 3D-Effekt), darunter eine Leiste aus Glas mit den Anwendungen.
 
 Die Kacheln sind die Einträge des Portal-Menüs, die der angemeldete Benutzer öffnen darf; eine Kachel öffnet die Anwendung im Portal. Jeder Benutzer legt selbst fest, was in seiner Leiste liegt, in welcher Reihenfolge und in welcher Farbe, und kann eigene Links dazulegen. Das bewahrt der Launcher in seinem Volume auf.
@@ -38,7 +38,7 @@ Wer senden darf, legt die Rolle „Launcher – Benachrichtigungen senden“ fes
   <keywords>launcher</keywords>
   <keywords>dashboard</keywords>
   <uiModules id="view.launcher" label="Launcher" icon="home" permission="launcher.app:use"
-      artifact="org.vwfox.pi-start:view.launcher:0.3.0:zip" sha256="1dd3b28f71b74c8b323afcdcb5aa89254ece72c86588888a816d4629ab422cdb"/>
+      artifact="org.vwfox.pi-start:view.launcher:0.3.1:zip" sha256="fcb6e2ac885f98315ee1cc98d6d5e63c4ad9182e7607eb95041f3dc3baef7d8d"/>
   <permissions id="launcher.app:use" label="Launcher benutzen"/>
   <permissions id="launcher.notifications:send" label="Benachrichtigungen an den Launcher senden"/>
   <roles name="launcher-user" label="Launcher – benutzen">
@@ -62,7 +62,7 @@ Wer senden darf, legt die Rolle „Launcher – Benachrichtigungen senden“ fes
   </capabilities>
   <requirements name="registry" namespace="registry" filter="(&amp;(type=ddsr)(public=*))" access="read" onMissing="fail" label="Service-Registry"/>
   <requirements name="identity" namespace="identity" filter="(protocol=oidc)" access="read" onMissing="fail" label="Anmeldung"/>
-  <containers name="launcher" image="ghcr.io/vwfox/pi-start@sha256:9936700ccef18bd1113f13f6b53932369696328756c442d7d50fa29c745ccdc3">
+  <containers name="launcher" image="ghcr.io/vwfox/pi-start@sha256:bdd00a199c1680b29495efd303c6a4c5e158d81401b4cfe1fd8e62513dbe5d45">
     <env key="LAUNCHER_DDSR_URL" value="${registry.url}"/>
     <env key="LAUNCHER_PUBLIC_URL" value="${registry.public}"/>
     <!-- below ${registry.public}, which already ends with /api -->
@@ -72,7 +72,7 @@ Wer senden darf, legt die Rolle „Launcher – Benachrichtigungen senden“ fes
     <env key="LAUNCHER_DDSR_TOKEN_URI" value="${identity.token}"/>
     <env key="LAUNCHER_DDSR_ISSUER" value="${identity.issuer}"/>
     <env key="LAUNCHER_DDSR_SECRET_FILE" value="/run/secrets/launcher_client_secret"/>
-    <env key="LAUNCHER_VERSION" value="0.3.0"/>
+    <env key="LAUNCHER_VERSION" value="0.3.1"/>
     <secrets name="launcher_client_secret" source="ddsr_client_secret" target="/run/secrets"/>
     <volumes name="data" path="/data"/>
   </containers>
