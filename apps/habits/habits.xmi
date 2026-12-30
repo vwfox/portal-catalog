@@ -15,10 +15,10 @@
      tools/Catalog.java puts the module's zip into the catalogue's repository and its digest into
      this package; HABITS_UI names the zip (default ../habits/dist-portal/view.habits.zip). -->
 <app:AppPackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:app="https://iwoms.org/portal/app/1.0"
-    id="habits" version="0.2.5" kind="application" name="Habits" vendor="vwfox" license="EPL-2.0"
+    id="habits" version="0.2.6" kind="application" name="Habits" vendor="vwfox" license="EPL-2.0"
     homepage="https://github.com/vwfox/habits" maturity="Vorschau"
     summary="Wiederkehrende Aufgaben und Listen; jedes Erledigen ist ein Ereignis für Abläufe"
-    changes="Habits meldet sich mit dem Token seines Clients bei der Service-Registry des Portals an: der Dienst habits.HabitTracker ist erreichbar, die Anzeige DDSR wird grün.">
+    changes="Habits meldet sich mit dem Token seines Clients bei der Service-Registry des Portals an: der Dienst habits.HabitTracker ist erreichbar, die Anzeige DDSR wird grün. Das Image gibt es jetzt auch für arm64 (Raspberry Pi).">
   <description>Wiederkehrende Aufgaben als Buttons und vordefinierte Listen zum Abhaken. Jedes Erledigen ist ein Ereignis: Habits bietet es als Dienst habits.HabitTracker über die Service-Registry an, sodass ein Ablauf in ddsr-flow darauf reagieren kann.
 
 Läuft im eigenen Container. Die Seite von Habits erscheint im Menü des Portals für alle mit der Rolle habits-user; sie spricht über die Route /api/habits/app mit dem Server.</description>
@@ -46,7 +46,7 @@ Läuft im eigenen Container. Die Seite von Habits erscheint im Menü des Portals
     <attributes key="permission" value="habits.app:use"/>
     <attributes key="label" value="Habits"/>
   </capabilities>
-  <containers name="habits" image="image:ghcr.io/vwfox/habits:0.2.5">
+  <containers name="habits" image="image:ghcr.io/vwfox/habits:0.2.6">
     <env key="HABITS_NAME" value="${config.household}"/>
     <env key="TZ" value="${config.timeZone}"/>
     <env key="DDSR_BROKER_URL" value="${registry.url}"/>

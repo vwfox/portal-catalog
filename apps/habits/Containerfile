@@ -10,9 +10,10 @@ WORKDIR /build/habits
 RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
 COPY ddsr-flow/vendor /build/ddsr-flow/vendor
 COPY habits/ /build/habits/
-# all dependencies to build server (tsc) and page (vite), then only the production ones, flat as on the Pi
+# all dependencies to build server (tsc) and page (vite), then only the production ones, flat as on the Pi.
+# Only what the image takes: the portal's UI module (pnpm build:portal) is an artifact of its own.
 RUN pnpm install --frozen-lockfile \
- && pnpm build \
+ && pnpm exec tsc -p server && pnpm exec vite build web \
  && rm -rf node_modules \
  && pnpm install --prod --frozen-lockfile --ignore-scripts --config.node-linker=hoisted
 
