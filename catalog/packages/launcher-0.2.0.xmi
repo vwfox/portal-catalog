@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The launcher (github.com/vwfox/pi-start): the start page of the Pi as an application of the
+     portal. The image is built by apps/launcher/build-image.sh from a commit of pi-start;
+     tools/Catalog.java pins image:… to its digest before signing.
+
+     The page in the portal: a UI module (view.launcher, built in pi-start/portal with
+     `npm run build`) shows clock, pictures and a bar with the applications of the portal the user
+     may open, and links of their own. It calls its server through the route `app` (ADR-0008):
+     /api/launcher/app → port 8098 of the pod, with the token of the portal's session and the
+     permission launcher.app:use. The server hands out the pictures and keeps what each user chose
+     (bar, order, colours, links) in the volume, under the subject of their token.
+     LAUNCHER_UI names the module's zip (default ../pi-start/dist-portal/view.launcher.zip).
+
+     Notifications: the server offers the DDSR service LauncherNotifications (notify, dismiss) on
+     port 8099 and announces it at the portal's registry with the application's own client
+     (ddsr_client_secret, role service-provider), at ${registry.public} below the route
+     `notifications`. A caller needs launcher.notifications:send (role launcher-sender, for the
+     service accounts of other applications or for people) and a token for the audience launcher
+     (ownTokens); the gateway checks both. The page shows the notifications as they come, by
+     urgency (low, normal, high, critical) and for as long as the sender asked. -->
+<app:AppPackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:app="https://iwoms.org/portal/app/1.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    id="launcher" version="0.2.0" kind="application" name="Launcher" vendor="vwfox"
+    homepage="https://github.com/vwfox/pi-start" maturity="Vorschau" ownTokens="true"
+    summary="Startseite mit Uhr, Bildern und einer Leiste mit den Anwendungen des Portals"
+    changes="Benachrichtigungen: Andere Anwendungen und Dienste schicken über den DDSR-Dienst LauncherNotifications Mitteilungen an den Launcher, mit Dringlichkeit (Hinweis, Mitteilung, Wichtig, Dringend) und Anzeigedauer, an alle oder an einen Benutzer. Der Launcher zeigt sie sofort oben rechts an. Neues Recht „Benachrichtigungen senden“ (Rolle launcher-sender). Das Image gibt es jetzt auch für arm64 (Raspberry Pi)">
+  <description>Die Startseite des Pi im Portal: Uhr und Gruß über wechselnden Fotos (auch mit 3D-Effekt), darunter eine Leiste aus Glas mit den Anwendungen.
+
+Die Kacheln sind die Einträge des Portal-Menüs, die der angemeldete Benutzer öffnen darf; eine Kachel öffnet die Anwendung im Portal. Jeder Benutzer legt selbst fest, was in seiner Leiste liegt, in welcher Reihenfolge und in welcher Farbe, und kann eigene Links dazulegen. Das bewahrt der Launcher in seinem Volume auf.
+
+Über den DDSR-Dienst LauncherNotifications schicken andere Anwendungen Benachrichtigungen, etwa „Waschmaschine fertig“ oder „Wasser im Keller“. Sie erscheinen sofort, je nach Dringlichkeit farbig und so lange, wie der Absender angibt; dringende bleiben, bis man sie schließt. Wer senden darf, legt die Rolle „Launcher – Benachrichtigungen senden“ fest.</description>
+  <categories>home</categories>
+  <categories>productivity</categories>
+  <keywords>startseite</keywords>
+  <keywords>launcher</keywords>
+  <keywords>dashboard</keywords>
+  <uiModules id="view.launcher" label="Launcher" icon="home" permission="launcher.app:use"
+      artifact="org.vwfox.pi-start:view.launcher:0.2.0:zip" sha256="4f098b1cb4cb3a83b56af344897d0ff4bb934aa5ec982f48c866a1b5aefde048"/>
+  <permissions id="launcher.app:use" label="Launcher benutzen"/>
+  <permissions id="launcher.notifications:send" label="Benachrichtigungen an den Launcher senden"/>
+  <roles name="launcher-user" label="Launcher – benutzen">
+    <permissions>launcher.app:use</permissions>
+  </roles>
+  <roles name="launcher-sender" label="Launcher – Benachrichtigungen senden">
+    <permissions>launcher.notifications:send</permissions>
+  </roles>
+  <capabilities namespace="portal.route">
+    <attributes key="name" value="app"/>
+    <attributes key="port" value="8098"/>
+    <attributes key="permission" value="launcher.app:use"/>
+    <attributes key="label" value="Launcher"/>
+  </capabilities>
+  <!-- the DDSR service: a port of its own, so the route of the page leads to nothing of it -->
+  <capabilities namespace="portal.route">
+    <attributes key="name" value="notifications"/>
+    <attributes key="port" value="8099"/>
+    <attributes key="permission" value="launcher.notifications:send"/>
+    <attributes key="label" value="Benachrichtigungen (DDSR)"/>
+  </capabilities>
+  <requirements name="registry" namespace="registry" filter="(&amp;(type=ddsr)(public=*))" access="read" onMissing="fail" label="Service-Registry"/>
+  <requirements name="identity" namespace="identity" filter="(protocol=oidc)" access="read" onMissing="fail" label="Anmeldung"/>
+  <containers name="launcher" image="ghcr.io/vwfox/pi-start@sha256:ba22e4ee871d4b0669b1ad62eb80a9dbee7ef9bc17fe12142ba55e6b73b16007">
+    <env key="LAUNCHER_DDSR_URL" value="${registry.url}"/>
+    <env key="LAUNCHER_PUBLIC_URL" value="${registry.public}"/>
+    <env key="LAUNCHER_NOTIFY_PATH" value="/api/launcher/notifications"/>
+    <!-- its own client (app-launcher), made by the app store; it names the provider at the broker -->
+    <env key="LAUNCHER_DDSR_CLIENT_ID" value="${pod}"/>
+    <env key="LAUNCHER_DDSR_TOKEN_URI" value="${identity.token}"/>
+    <env key="LAUNCHER_DDSR_ISSUER" value="${identity.issuer}"/>
+    <env key="LAUNCHER_DDSR_SECRET_FILE" value="/run/secrets/launcher_client_secret"/>
+    <env key="LAUNCHER_VERSION" value="0.2.0"/>
+    <secrets name="launcher_client_secret" source="ddsr_client_secret" target="/run/secrets"/>
+    <volumes name="data" path="/data"/>
+  </containers>
+</app:AppPackage>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<app:CatalogIndex xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:app="https://iwoms.org/portal/app/1.0" source="vwfox" sequence="1798567230" issued="2026-12-29T18:00:30Z">
+<app:CatalogIndex xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:app="https://iwoms.org/portal/app/1.0" source="vwfox" sequence="1798626476" issued="2026-12-30T10:27:56Z">
   <catalog name="Haus und Automation">
   <categories id="home" label="Haus und Geräte"/>
   <categories id="productivity" label="Produktivität"/>
@@ -8,5 +8,5 @@
 </catalog>
   <entries id="flow" version="0.1.1" path="packages/flow-0.1.1.xmi" sha256="a284783366ca163e4c7b16ac0b68b652eac6d00512b4b8af5102b4fc614549d1"/>
   <entries id="habits" version="0.2.5" path="packages/habits-0.2.5.xmi" sha256="5b68f5eff355c479a2e78718f2925233c17ccec852931f562075109d1542a816"/>
-  <entries id="launcher" version="0.1.4" path="packages/launcher-0.1.4.xmi" sha256="ba99a3dc6285ddd792da8f59a38e16233ace002bcaaddb41a143575a82726449"/>
+  <entries id="launcher" version="0.2.0" path="packages/launcher-0.2.0.xmi" sha256="4f493b184abe5bc966344e97e5bd586c3d652cb57d3a7a73d3a48e2c5324f846"/>
 </app:CatalogIndex>
