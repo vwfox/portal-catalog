@@ -5,7 +5,8 @@
 #
 # Environment: PI_START_REPO (default ../pi-start next to this repository), IMAGE (default
 # ghcr.io/vwfox/pi-start:<version from launcher.xmi>), CONTAINER_ENGINE (podman or docker, default
-# podman), PLATFORM (e.g. linux/arm64 for the Pi; default: the build machine's), OVERLAY (paths of
+# podman), PLATFORMS (default linux/amd64,linux/arm64: one image for PCs and the Pi, as a manifest
+# list; with docker or a single platform a plain image), OVERLAY (paths of
 # the working tree laid over the commit, e.g. "html portal" to take changes not yet committed; the
 # image is then marked as such).
 set -eu
@@ -30,7 +31,16 @@ if [ -n "${OVERLAY:-}" ]; then
   REVISION="$REVISION+worktree"
 fi
 
-echo "building $IMAGE from pi-start $REVISION …"
-"$ENGINE" build ${PLATFORM:+--platform "$PLATFORM"} --build-arg REVISION="$REVISION" \
-  -f "$HERE/Containerfile" -t "$IMAGE" "$context"
-echo "built $IMAGE ($("$ENGINE" image inspect --format '{{.Id}}' "$IMAGE"))"
+PLATFORMS=${PLATFORMS:-${PLATFORM:-linux/amd64,linux/arm64}}
+echo "building $IMAGE for $PLATFORMS from pi-start $REVISION …"
+if [ "$ENGINE" = podman ]; then
+  # a manifest list of that name from before would take the new images beside the old ones
+  podman manifest rm "$IMAGE" >/dev/null 2>&1 || podman rmi "$IMAGE" >/dev/null 2>&1 || true
+  podman build --platform "$PLATFORMS" --manifest "$IMAGE" --build-arg REVISION="$REVISION" \
+    -f "$HERE/Containerfile" "$context"
+  podman manifest inspect "$IMAGE" | sed -n 's/.*"architecture": "\([^"]*\)".*/built for \1/p'
+else
+  "$ENGINE" build --platform "$PLATFORMS" --build-arg REVISION="$REVISION" \
+    -f "$HERE/Containerfile" -t "$IMAGE" "$context"
+  echo "built $IMAGE ($("$ENGINE" image inspect --format '{{.Id}}' "$IMAGE"))"
+fi
