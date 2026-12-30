@@ -5,6 +5,8 @@
 # announced at the portal's registry. build-image.sh prepares the context:
 #
 #   pi-start/    a commit of github.com/vwfox/pi-start (git archive), maybe with the working tree over it
+#                with dist-portal/page built in it: the launcher on a page of its own (portal/src/page.ts),
+#                plain JavaScript, the same for every platform
 
 FROM docker.io/library/node:22-alpine
 ARG REVISION=unknown
@@ -14,12 +16,14 @@ LABEL org.opencontainers.image.source="https://github.com/vwfox/pi-start" \
 WORKDIR /app
 COPY pi-start/html ./html
 COPY pi-start/portal/server/*.mjs ./
+COPY pi-start/dist-portal/page ./page
 # the volume of the installation: the users' choices (prefs/) and the list of the route's page
 RUN mkdir -p /data && chown node:node /data
 ENV NODE_ENV=production \
     LAUNCHER_PORT=8098 \
     LAUNCHER_NOTIFY_PORT=8099 \
     LAUNCHER_HTML=/app/html \
+    LAUNCHER_PAGE=/app/page \
     LAUNCHER_DATA=/data
 USER node
 VOLUME /data

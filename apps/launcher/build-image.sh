@@ -31,6 +31,12 @@ if [ -n "${OVERLAY:-}" ]; then
   REVISION="$REVISION+worktree"
 fi
 
+# the launcher on a page of its own, built here once: plain JavaScript for every platform (a stage of
+# its own in the Containerfile let podman take one platform's layers for the other's)
+echo "building the page of its own …"
+(cd "$context/pi-start/portal" && npm ci --no-audit --no-fund --silent && npx vite build -c vite.page.config.ts --logLevel warn && rm -rf node_modules)
+[ -f "$context/pi-start/dist-portal/page/launcher.js" ] || { echo "the page was not built" >&2; exit 1; }
+
 PLATFORMS=${PLATFORMS:-${PLATFORM:-linux/amd64,linux/arm64}}
 echo "building $IMAGE for $PLATFORMS from pi-start $REVISION …"
 if [ "$ENGINE" = podman ]; then
