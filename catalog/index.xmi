@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<app:CatalogIndex xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:app="https://iwoms.org/portal/app/1.0" source="vwfox" sequence="1798752062" issued="2026-12-31T21:21:02Z">
+<app:CatalogIndex xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:app="https://iwoms.org/portal/app/1.0" source="vwfox" sequence="1798752339" issued="2026-12-31T21:25:39Z">
   <catalog name="Haus und Automation">
   <categories id="home" label="Haus und Geräte"/>
   <categories id="productivity" label="Produktivität"/>
@@ -13,7 +13,7 @@
   <entries id="matter-controller" version="0.2.0" path="packages/matter-controller-0.2.0.xmi" sha256="534bf04fd550e80e5376f3d37841a9fdfc7a091ba94faec68daa4da35bbc68bb"/>
   <entries id="powerline" version="0.2.0" path="packages/powerline-0.2.0.xmi" sha256="155101d40e5be728a05265bdfd3a734022085cbb71bb283fd3af993fb37ff22f"/>
   <entries id="shelly" version="0.2.2" path="packages/shelly-0.2.2.xmi" sha256="f26dbb16be167a3962ea7291e57d6b1b1aab55029c73387ea71377a5330c04af"/>
-  <entries id="tasmota" version="0.2.2" path="packages/tasmota-0.2.2.xmi" sha256="d0a08dcd523ef1d018749d8c24b433d9b629f9a23e90de0b54f9c3cfbb1539ce"/>
+  <entries id="tasmota" version="0.2.3" path="packages/tasmota-0.2.3.xmi" sha256="41bf4aa215a769dc85bd669206bfb5faba45c5e653056db5d80c0e3797aad081"/>
   <entries id="victron" version="0.2.2" path="packages/victron-0.2.2.xmi" sha256="61e229ef0f5b6aa6aaf8e1c119090f2f8b8a34128ba3fa56d47d819509178271"/>
   <entries id="zigbee" version="0.2.0" path="packages/zigbee-0.2.0.xmi" sha256="ac7189e1bb6d35100a0a6ef88cf2be7f448618438735e085ab6936f35dc90767"/>
 </app:CatalogIndex>
