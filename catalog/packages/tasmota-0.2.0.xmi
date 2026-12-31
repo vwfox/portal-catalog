@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ddsr-tasmota-bridge (github.com/vwfox/ddsr-tasmota-bridge): the relays of a Tasmota device
+     (Sonoff and others) on the MQTT broker as DDSR services zigbee.OnOff, the same contract as a
+     Zigbee bulb (on, off, toggle, getState). The image is built by build-image.sh in
+     ddsr-tasmota-bridge; tools/Catalog.java pins image:… to its digest before signing.
+     Each relay is announced at the portal's registry with the application's own client
+     (ddsr_client_secret) at ${registry.public}/tasmota/api, the route `api`: the gateway lets
+     through only callers with tasmota.relays:operate and a token for the audience tasmota
+     (ownTokens). One permission for reading and switching: a route has one, and even getState
+     sends a command to the device (Tasmota answers a query only to a cmnd/…/POWER<n>).
+     The pod stays in the portal's network: it needs the MQTT broker the devices talk to, at its
+     address in the local network, nothing of the host's network. -->
+<app:AppPackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:app="https://iwoms.org/portal/app/1.0"
+    id="tasmota" version="0.2.0" kind="application" name="Tasmota" vendor="vwfox" license="EPL-2.0"
+    homepage="https://github.com/vwfox/ddsr-tasmota-bridge" maturity="Vorschau" ownTokens="true"
+    summary="Die Relais eines Tasmota-Geräts (Sonoff u. a.) als schaltbare Dienste der Service-Registry"
+    changes="Erste Fassung im Portal: meldet sich mit eigenem Zugang an der Service-Registry an; aufgerufen wird über das Gateway des Portals.">
+  <description>Bietet jedes Relais eines Tasmota-Geräts als Dienst der Service-Registry an, mit demselben Vertrag wie eine Zigbee-Lampe: einschalten, ausschalten, umschalten und Zustand lesen. Die Befehle gehen über den MQTT-Broker, mit dem das Gerät verbunden ist.
+Ist das Gerät offline, nimmt die Brücke seine Dienste nach kurzer Zeit zurück und bietet sie wieder an, sobald es sich meldet.</description>
+  <categories>home</categories>
+  <keywords>tasmota</keywords>
+  <keywords>sonoff</keywords>
+  <keywords>relais</keywords>
+  <keywords>ddsr</keywords>
+  <permissions id="tasmota.relays:operate" label="Tasmota-Relais lesen und schalten"/>
+  <roles name="tasmota-operator" label="Tasmota – bedienen">
+    <permissions>tasmota.relays:operate</permissions>
+  </roles>
+  <!-- the relays' services: GET/POST /tasmota/<device>/relay/<n>[/on|/off|/toggle] -->
+  <capabilities namespace="portal.route">
+    <attributes key="name" value="api"/>
+    <attributes key="port" value="8895"/>
+    <attributes key="permission" value="tasmota.relays:operate"/>
+    <attributes key="label" value="Tasmota (DDSR)"/>
+  </capabilities>
+  <requirements name="registry" namespace="registry" filter="(&amp;(type=ddsr)(public=*))" access="read" onMissing="fail" label="Service-Registry"/>
+  <requirements name="identity" namespace="identity" filter="(protocol=oidc)" access="read" onMissing="fail" label="Anmeldung"/>
+  <configuration name="mqttUrl" label="MQTT-Broker" description="Der Broker, mit dem das Tasmota-Gerät verbunden ist, z. B. mqtt://192.168.60.106:1883. Er muss vom Portal aus erreichbar sein (aus dem Netz des Portals ist die Adresse 192.168.50.10 des Pi nicht erreichbar, 192.168.60.106 schon) und ohne Anmeldung angesprochen werden können." type="string" required="true" defaultValue="mqtt://192.168.60.106:1883"/>
+  <configuration name="deviceTopic" label="Topic des Geräts" description="Das Topic in Tasmota (Konfiguration → MQTT → Topic), z. B. tasmota_6643AC." type="string" required="true" defaultValue="tasmota_6643AC"/>
+  <configuration name="deviceId" label="Kennung des Geräts" description="Kurze Kennung, die in den Adressen der Relais und den Namen der Dienste steht, meist die letzten sechs Stellen der MAC-Adresse." type="string" required="true" defaultValue="6643AC"/>
+  <configuration name="deviceMac" label="MAC-Adresse" description="Steht als Eigenschaft an jedem Dienst, damit Verbraucher das Gerät erkennen." type="string" defaultValue="80:7d:3a:66:43:ac"/>
+  <configuration name="relays" label="Anzahl der Relais" description="Wie viele Relais (POWER1 … POWERn) das Gerät hat." type="integer" required="true" defaultValue="8"/>
+  <configuration name="commandTimeout" label="Wartezeit auf eine Antwort (ms)" description="So lange wartet die Brücke auf die Antwort des Geräts, bevor ein Aufruf fehlschlägt." type="integer" defaultValue="3000" advanced="true"/>
+  <containers name="bridge" image="ghcr.io/vwfox/tasmota-bridge@sha256:a59fe584f15aebcb9ed9d1e56b1c85c6b9d3012f0bde757c7eef069159963a8b">
+    <env key="MQTT_URL" value="${config.mqttUrl}"/>
+    <env key="DEVICE_TOPIC" value="${config.deviceTopic}"/>
+    <env key="DEVICE_ID" value="${config.deviceId}"/>
+    <env key="DEVICE_MAC" value="${config.deviceMac}"/>
+    <env key="RELAYS" value="${config.relays}"/>
+    <env key="COMMAND_TIMEOUT_MS" value="${config.commandTimeout}"/>
+    <env key="BROKER_URL" value="${registry.url}"/>
+    <!-- below ${registry.public}, which already ends with /api -->
+    <env key="PUBLIC_HOST" value="${registry.public}/tasmota/api"/>
+    <env key="DDSR_CLIENT_ID" value="${pod}"/>
+    <env key="DDSR_TOKEN_URI" value="${identity.token}"/>
+    <env key="DDSR_ISSUER" value="${identity.issuer}"/>
+    <env key="DDSR_AUDIENCE" value="tasmota"/>
+    <env key="DDSR_SECRET_FILE" value="/run/secrets/tasmota_client_secret"/>
+    <secrets name="tasmota_client_secret" source="ddsr_client_secret" target="/run/secrets"/>
+  </containers>
+</app:AppPackage>

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- zigbee-model (github.com/vwfox/zigbee-model): a Zigbee network, driven by the runtime itself
+     through zigbee-herdsman (as a driver only, Zigbee2MQTT does not run) on the coordinator stick
+     of the host. The image is built by build-image.sh in zigbee-model; tools/Catalog.java pins
+     image:… to its digest before signing.
+     Every device is a DDSR service zigbee.<Capability> (getState and the operations of the model:
+     switch, dim, …), the network one more (zigbee.Network: permitJoin), announced at the portal's
+     registry with the application's own client (ddsr_client_secret) at
+     ${registry.public}/zigbee/api, the route `api`. A route has one permission: reading and
+     operating are not apart, so zigbee.devices:use covers both (and opening the network); the
+     gateway lets through only callers with it and a token for the audience zigbee (ownTokens).
+     The presses of buttons go out as ActionEvents on the MQTT broker of mqttUrl (Gecko Messaging).
+     The data lie in the volume: coordinator_backup.json (the network: PAN, channel, network key),
+     devices.db (devices paired here), ddsr-tags.json, and z2m/ with database.db and
+     configuration.yaml of the Zigbee2MQTT the network was taken over from. Without the backup the
+     runtime does not start: before the first start they are copied into the volume, and only one
+     process may use the stick at a time. -->
+<app:AppPackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:app="https://iwoms.org/portal/app/1.0"
+    id="zigbee" version="0.2.0" kind="application" name="Zigbee" vendor="vwfox" license="EPL-2.0"
+    homepage="https://github.com/vwfox/zigbee-model" maturity="Vorschau" ownTokens="true"
+    summary="Zigbee-Geräte am Koordinator-Stick des Rechners als Dienste der Service-Registry"
+    changes="Erste Fassung im Portal: meldet sich mit eigenem Zugang an der Service-Registry an; aufgerufen wird über das Gateway des Portals.">
+  <description>Betreibt ein Zigbee-Netz über den Koordinator-Stick am Rechner (z. B. Sonoff Zigbee 3.0 Dongle Plus) und bietet jedes Gerät als Dienst der Service-Registry an: Lampen schalten und dimmen, Steckdosen, Sensoren, Taster. Das Netz selbst ist ein weiterer Dienst, über den neue Geräte angelernt werden.
+Übernimmt ein bestehendes Netz von Zigbee2MQTT: Vor dem ersten Start gehören dessen Koordinator-Sicherung (coordinator_backup.json), database.db und configuration.yaml ins Volume. Den Stick darf nur ein Programm zugleich benutzen; Zigbee2MQTT oder eine andere Zigbee-Bridge muss vorher gestoppt sein.</description>
+  <categories>home</categories>
+  <keywords>zigbee</keywords>
+  <keywords>smart home</keywords>
+  <keywords>geräte</keywords>
+  <keywords>ddsr</keywords>
+  <permissions id="zigbee.devices:use" label="Zigbee-Geräte lesen und bedienen, neue Geräte anlernen"/>
+  <roles name="zigbee-user" label="Zigbee – benutzen">
+    <permissions>zigbee.devices:use</permissions>
+  </roles>
+  <!-- the devices' and the network's services: GET/POST /devices/…, /network/…, and the pairing page at / -->
+  <capabilities namespace="portal.route">
+    <attributes key="name" value="api"/>
+    <attributes key="port" value="8090"/>
+    <attributes key="permission" value="zigbee.devices:use"/>
+    <attributes key="label" value="Zigbee (DDSR)"/>
+  </capabilities>
+  <hostAccess kind="device" value="${config.serialPort}" reason="Der Koordinator-Stick des Zigbee-Netzes" optional="false"/>
+  <requirements name="registry" namespace="registry" filter="(&amp;(type=ddsr)(public=*))" access="read" onMissing="fail" label="Service-Registry"/>
+  <requirements name="identity" namespace="identity" filter="(protocol=oidc)" access="read" onMissing="fail" label="Anmeldung"/>
+  <configuration name="serialPort" label="Koordinator-Stick" description="Gerätepfad des Zigbee-Sticks am Rechner, am besten unter /dev/serial/by-id/ (bleibt gleich, auch wenn der Stick umgesteckt wird). Erlaubt sind /dev/serial/by-id/… und /dev/ttyUSB… oder /dev/ttyACM…." type="string" required="true" defaultValue="/dev/serial/by-id/usb-Itead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_V2_3c821b79b439ef11b5c15bf454516304-if00-port0"/>
+  <configuration name="mqttUrl" label="MQTT für Tasten-Aktionen" description="MQTT-Broker, auf dem die Tastendrücke als Ereignisse (ActionEvent) verteilt werden, z. B. mqtt://192.168.60.106:1883. Leer: keine Ereignisse, die letzte Aktion steht nur im Zustand des Geräts." type="string" defaultValue="mqtt://192.168.60.106:1883"/>
+  <containers name="runtime" image="ghcr.io/vwfox/zigbee-bridge@sha256:6654637bbe9e54747d908dc7b60fc235bbde08525c5abb29f8379033db4dfafb">
+    <env key="ZIGBEE_PORT" value="${config.serialPort}"/>
+    <env key="DDSR_MQTT" value="${config.mqttUrl}"/>
+    <env key="DDSR_BROKER" value="${registry.url}"/>
+    <!-- below ${registry.public}, which already ends with /api -->
+    <env key="DDSR_ADVERTISE" value="${registry.public}/zigbee/api"/>
+    <env key="DDSR_CLIENT_ID" value="${pod}"/>
+    <env key="DDSR_TOKEN_URI" value="${identity.token}"/>
+    <env key="DDSR_ISSUER" value="${identity.issuer}"/>
+    <env key="DDSR_AUDIENCE" value="zigbee"/>
+    <env key="DDSR_SECRET_FILE" value="/run/secrets/zigbee_client_secret"/>
+    <secrets name="zigbee_client_secret" source="ddsr_client_secret" target="/run/secrets"/>
+    <volumes name="data" path="/data"/>
+  </containers>
+</app:AppPackage>

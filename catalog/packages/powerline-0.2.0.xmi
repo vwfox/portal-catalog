@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- powerline-model (github.com/vwfox/powerline-model): the HomePlug AV powerline network, read
+     only. The image is built by build-image.sh in powerline-model; tools/Catalog.java pins image:…
+     to its digest before signing.
+     The adapters answer only untagged management frames, which the bridge cannot send: it runs
+     plctool on the router next to an adapter over SSH, with a key whose forced command knows only
+     'status' and 'upload' (README of powerline-model). The key is the secret plc_ssh_key, mounted
+     at /run/secrets; the bridge copies it into a private file for ssh. SSH and the ping probes go
+     out like any connection of a pod in the portal's network: no host network, no host access.
+     The adapter names and probe addresses are those in config/adapters.json of the image.
+     Network and adapters are DDSR services powerline.<Capability> (getState), announced at the
+     portal's registry with the application's own client (ddsr_client_secret) at
+     ${registry.public}/powerline/api, the route `api`: the gateway lets through only callers with
+     powerline.network:read and a token for the audience powerline (ownTokens). The bridge has no
+     operations, hence no permission to operate. -->
+<app:AppPackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:app="https://iwoms.org/portal/app/1.0"
+    id="powerline" version="0.2.0" kind="application" name="Powerline" vendor="vwfox" license="EPL-2.0"
+    homepage="https://github.com/vwfox/powerline-model" maturity="Vorschau" ownTokens="true"
+    summary="Zustand des Powerline-Netzes (HomePlug AV) als Dienste der Service-Registry"
+    changes="Erste Fassung im Portal: meldet sich mit eigenem Zugang an der Service-Registry an; aufgerufen wird über das Gateway des Portals.">
+  <description>Fragt das Powerline-Netz (HomePlug AV) jede Minute ab, bewertet Koordinator und Durchsatz jeder Verbindung und bietet Netz und Adapter als Dienste der Service-Registry an.
+Die Adapter antworten nur auf Verwaltungsrahmen, die der Rechner nicht senden kann. Deshalb ruft die Brücke plctool per SSH auf dem Router neben einem Adapter auf. Der Schlüssel dafür ist auf dem Router auf zwei Befehle beschränkt (status, upload); vor jeder Abfrage misst sie kurz per Ping die Verbindungen. Nur lesend: An den Adaptern wird nichts geändert.</description>
+  <categories>home</categories>
+  <keywords>powerline</keywords>
+  <keywords>homeplug</keywords>
+  <keywords>netzwerk</keywords>
+  <keywords>ddsr</keywords>
+  <permissions id="powerline.network:read" label="Powerline-Netz und Adapter lesen"/>
+  <roles name="powerline-reader" label="Powerline – lesen">
+    <permissions>powerline.network:read</permissions>
+  </roles>
+  <!-- the services of network and adapters: GET /devices, /devices/<id> -->
+  <capabilities namespace="portal.route">
+    <attributes key="name" value="api"/>
+    <attributes key="port" value="8093"/>
+    <attributes key="permission" value="powerline.network:read"/>
+    <attributes key="label" value="Powerline (DDSR)"/>
+  </capabilities>
+  <requirements name="registry" namespace="registry" filter="(&amp;(type=ddsr)(public=*))" access="read" onMissing="fail" label="Service-Registry"/>
+  <requirements name="identity" namespace="identity" filter="(protocol=oidc)" access="read" onMissing="fail" label="Anmeldung"/>
+  <configuration name="router" label="Router (SSH-Ziel)" description="Benutzer und Adresse des Routers neben einem Adapter, auf dem plctool läuft, z. B. root@192.168.50.3." type="string" required="true" defaultValue="root@192.168.50.3"/>
+  <configuration name="plc_ssh_key" label="SSH-Schlüssel für den Router" description="Privater Schlüssel (OpenSSH), dessen öffentlicher Teil auf dem Router mit dem erzwungenen Befehl der Brücke hinterlegt ist. Ganz einfügen, mit BEGIN- und END-Zeile; Zeilenumbrüche dürfen fehlen. Statt des Werts geht podman:NAME für ein vorhandenes Podman-Secret." type="secret" required="true"/>
+  <configuration name="pollInterval" label="Abfrageabstand (Sekunden)" description="Wie oft die Brücke das Netz abfragt." type="integer" defaultValue="60" advanced="true"/>
+  <configuration name="probeCount" label="Pings je Messung" description="Pings mit großer Nutzlast je Adresse vor jeder Abfrage, damit ruhende Verbindungen ihre wirkliche Rate zeigen; 0 schaltet die Messung ab." type="integer" defaultValue="200" advanced="true"/>
+  <containers name="bridge" image="ghcr.io/vwfox/powerline-bridge@sha256:36cef0911dd37f1565507def69e707cbfcf340fc056668b5e46f8e5e7511dba0">
+    <env key="PLC_ROUTER" value="${config.router}"/>
+    <env key="PLC_SSH_KEY" value="/run/secrets/plc_ssh_key"/>
+    <env key="POLL_INTERVAL" value="${config.pollInterval}"/>
+    <env key="PROBE_COUNT" value="${config.probeCount}"/>
+    <env key="DDSR_BROKER" value="${registry.url}"/>
+    <!-- below ${registry.public}, which already ends with /api -->
+    <env key="DDSR_ADVERTISE" value="${registry.public}/powerline/api"/>
+    <env key="DDSR_CLIENT_ID" value="${pod}"/>
+    <env key="DDSR_TOKEN_URI" value="${identity.token}"/>
+    <env key="DDSR_ISSUER" value="${identity.issuer}"/>
+    <env key="DDSR_AUDIENCE" value="powerline"/>
+    <env key="DDSR_SECRET_FILE" value="/run/secrets/powerline_client_secret"/>
+    <secrets name="plc_ssh_key" target="/run/secrets"/>
+    <secrets name="powerline_client_secret" source="ddsr_client_secret" target="/run/secrets"/>
+  </containers>
+</app:AppPackage>

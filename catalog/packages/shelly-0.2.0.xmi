@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- shelly-model (github.com/vwfox/shelly-model): Shelly devices with the Gen1 MQTT API, followed
+     on an MQTT broker of the local network. The image is built by build-image.sh in shelly-model;
+     tools/Catalog.java pins image:… to its digest before signing.
+     Every device is a DDSR service shelly.<Capability> (getState, and on, off, toggle, setColor
+     where the device has them), announced at the portal's registry with the application's own
+     client (ddsr_client_secret) at ${registry.public}/shelly/api, the route `api`: the gateway lets
+     through only callers with shelly.devices:use and a token for the audience shelly (ownTokens).
+     One permission for reading and switching: a route names one permission, and two routes to the
+     same port would both lead to every operation. -->
+<app:AppPackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:app="https://iwoms.org/portal/app/1.0"
+    id="shelly" version="0.2.0" kind="application" name="Shelly" vendor="vwfox" license="EPL-2.0"
+    homepage="https://github.com/vwfox/shelly-model" maturity="Vorschau" ownTokens="true"
+    summary="Shelly-Relais, Dimmer und RGBW-Controller als Dienste der Service-Registry"
+    changes="Erste Fassung im Portal: meldet sich mit eigenem Zugang an der Service-Registry an; aufgerufen wird über das Gateway des Portals.">
+  <description>Liest Shelly-Geräte der ersten Generation über einen MQTT-Broker im lokalen Netz mit und bietet jedes Gerät als Dienst der Service-Registry an: Zustand lesen und, wo das Gerät es kann, ein- und ausschalten, umschalten und Farben setzen.
+Die Geräte müssen MQTT eingeschaltet haben und an den hier eingetragenen Broker senden. Den Namen eines Geräts liest die Anwendung aus seinen Einstellungen im lokalen Netz.</description>
+  <categories>home</categories>
+  <keywords>shelly</keywords>
+  <keywords>smart home</keywords>
+  <keywords>mqtt</keywords>
+  <keywords>ddsr</keywords>
+  <permissions id="shelly.devices:use" label="Shelly-Geräte lesen und schalten"/>
+  <roles name="shelly-user" label="Shelly – lesen und schalten">
+    <permissions>shelly.devices:use</permissions>
+  </roles>
+  <!-- the devices' services: GET /devices, /devices/<id>, POST /devices/<id>/<operation> -->
+  <capabilities namespace="portal.route">
+    <attributes key="name" value="api"/>
+    <attributes key="port" value="8091"/>
+    <attributes key="permission" value="shelly.devices:use"/>
+    <attributes key="label" value="Shelly (DDSR)"/>
+  </capabilities>
+  <requirements name="registry" namespace="registry" filter="(&amp;(type=ddsr)(public=*))" access="read" onMissing="fail" label="Service-Registry"/>
+  <requirements name="identity" namespace="identity" filter="(protocol=oidc)" access="read" onMissing="fail" label="Anmeldung"/>
+  <configuration name="mqttUrl" label="MQTT-Broker der Geräte" description="Adresse des MQTT-Brokers, an den die Shelly-Geräte senden, z. B. mqtt://192.168.60.106:1883." type="string" required="true" defaultValue="mqtt://192.168.60.106:1883"/>
+  <containers name="runtime" image="ghcr.io/vwfox/shelly-bridge@sha256:0d3e4c0cd0da4bf571d6b72d987ceea97eeebc7148b3fa1d3d326277503b1336">
+    <env key="MQTT_URL" value="${config.mqttUrl}"/>
+    <env key="DDSR_BROKER" value="${registry.url}"/>
+    <!-- below ${registry.public}, which already ends with /api -->
+    <env key="DDSR_ADVERTISE" value="${registry.public}/shelly/api"/>
+    <env key="DDSR_CLIENT_ID" value="${pod}"/>
+    <env key="DDSR_TOKEN_URI" value="${identity.token}"/>
+    <env key="DDSR_ISSUER" value="${identity.issuer}"/>
+    <env key="DDSR_AUDIENCE" value="shelly"/>
+    <env key="DDSR_SECRET_FILE" value="/run/secrets/shelly_client_secret"/>
+    <secrets name="shelly_client_secret" source="ddsr_client_secret" target="/run/secrets"/>
+  </containers>
+</app:AppPackage>

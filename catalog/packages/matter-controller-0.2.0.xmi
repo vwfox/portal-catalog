@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- matter-model (github.com/vwfox/matter-model): a Matter controller of its own (matter.js 0.18)
+     that keeps the commissioned devices connected and offers every node endpoint as DDSR services
+     matter.<Cluster> (getState, the commands, stateChanges as Server-Sent Events). Not the
+     platform's package `matter` (emf.matter): two controllers must not serve the same devices.
+     The image is built by build-image.sh in matter-model (image matter-controller); tools/Catalog.java pins image:… to its
+     digest before signing.
+     The models of the Matter specification (types.ecore, clusters.ecore of emf.matter, CSA licence)
+     are not in the image: the operator copies them into the volume, below model/
+     (MATTER_SPEC_DIR); without them the runtime does not start and says so in its log.
+     In the host's network: Matter finds devices by mDNS and reaches Thread devices over the routes
+     the Thread border router (otbr, outside the portal) announces. Bluetooth over HCI needs
+     NET_ADMIN and NET_RAW; set bleAdapter only where the host grants them.
+     Routes (ADR-0008): `nodes` leads below /nodes of the runtime (the devices' services, announced
+     at ${registry.public}/matter-controller, implementations at /nodes/<node>/<endpoint>) and wants
+     matter-controller.devices:operate; `admin` leads to the whole runtime (commissioning page, tags,
+     commissioning windows for other admins) and wants matter-controller.controller:manage. A pod in the
+     host's network has no name in the portal's network: the operator leads both routes to the
+     host (Darstellung → Ziel, e.g. http://host.containers.internal:8094/nodes and
+     http://host.containers.internal:8094). -->
+<app:AppPackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:app="https://iwoms.org/portal/app/1.0"
+    id="matter-controller" version="0.2.0" kind="application" name="Matter (eigener Controller)" vendor="vwfox" license="EPL-2.0"
+    homepage="https://github.com/vwfox/matter-model" maturity="Vorschau" ownTokens="true" network="host"
+    summary="Matter-Geräte mit einem eigenen Controller verbinden und ihre Cluster als Dienste der Service-Registry anbieten"
+    changes="Erste Fassung im Portal: meldet sich mit eigenem Zugang an der Service-Registry an; Geräte werden über das Gateway des Portals aufgerufen. Die Modelle der Matter-Spezifikation liegen im Volume, nicht im Image.">
+  <description>Ein eigener Matter-Controller: Er hält die in Betrieb genommenen Matter-Geräte verbunden und bietet jeden Endpunkt eines Geräts mit seinen Clustern (Ein/Aus, Messwerte …) als Dienst der Service-Registry an, mit Zustand, Befehlen und Änderungen als Ereignisstrom.
+Nicht zusammen mit dem Paket „Matter-Controller“ der Plattform für dieselben Geräte verwenden.
+Vor dem ersten Start gehören types.ecore und clusters.ecore (emf.matter) in das Verzeichnis model/ des Volumes; beim Umzug von einem bestehenden Controller außerdem dessen Speicher (.matter) und ddsr-tags.json.</description>
+  <categories>home</categories>
+  <keywords>matter</keywords>
+  <keywords>thread</keywords>
+  <keywords>smart home</keywords>
+  <keywords>ddsr</keywords>
+  <permissions id="matter-controller.devices:operate" label="Matter-Geräte lesen und bedienen"/>
+  <permissions id="matter-controller.controller:manage" label="Matter-Controller verwalten: Geräte in Betrieb nehmen, Tags, Kopplung mit anderen Apps"/>
+  <roles name="matter-controller-user" label="Matter (eigener Controller) – bedienen">
+    <permissions>matter-controller.devices:operate</permissions>
+  </roles>
+  <roles name="matter-controller-admin" label="Matter (eigener Controller) – verwalten">
+    <permissions>matter-controller.devices:operate</permissions>
+    <permissions>matter-controller.controller:manage</permissions>
+  </roles>
+  <!-- the devices' services only: below /nodes of the runtime -->
+  <capabilities namespace="portal.route">
+    <attributes key="name" value="nodes"/>
+    <attributes key="port" value="8094"/>
+    <attributes key="basePath" value="/nodes"/>
+    <attributes key="permission" value="matter-controller.devices:operate"/>
+    <attributes key="label" value="Matter-Geräte (DDSR)"/>
+  </capabilities>
+  <!-- the whole runtime: the commissioning page and what it calls -->
+  <capabilities namespace="portal.route">
+    <attributes key="name" value="admin"/>
+    <attributes key="port" value="8094"/>
+    <attributes key="permission" value="matter-controller.controller:manage"/>
+    <attributes key="label" value="Matter-Controller"/>
+  </capabilities>
+  <hostAccess kind="capability" value="NET_ADMIN" reason="Geräte über Bluetooth (HCI) in Betrieb nehmen" optional="true"/>
+  <hostAccess kind="capability" value="NET_RAW" reason="Geräte über Bluetooth (HCI) in Betrieb nehmen" optional="true"/>
+  <requirements name="registry" namespace="registry" filter="(&amp;(type=ddsr)(public=*))" access="read" onMissing="fail" label="Service-Registry"/>
+  <requirements name="identity" namespace="identity" filter="(protocol=oidc)" access="read" onMissing="fail" label="Anmeldung"/>
+  <configuration name="netInterface" label="Netzwerk-Schnittstelle" description="Die Schnittstelle des Rechners, über die Matter Geräte per mDNS findet, z. B. eth0.60. Leer: alle." type="string" defaultValue="eth0.60"/>
+  <configuration name="bleAdapter" label="Bluetooth-Adapter (HCI)" description="Nummer des HCI-Adapters für die Inbetriebnahme per Bluetooth, z. B. 0 für hci0. Leer: kein Bluetooth, nur Geräte, die schon im Netz sind. Braucht NET_ADMIN und NET_RAW im Netz des Rechners." type="string" defaultValue="" advanced="true"/>
+  <configuration name="threadDataset" label="Thread-Datensatz (hex)" description="Betriebsdatensatz des Thread-Netzes für neue Thread-Geräte. Leer: der im Speicher des Controllers abgelegte." type="secret" required="false" advanced="true"/>
+  <configuration name="storeId" label="Store-ID" description="Kennung des Controllers im Speicher; bei einem Umzug die des bisherigen Controllers (shell-0)." type="string" defaultValue="shell-0" fixed="true" advanced="true"/>
+  <containers name="runtime" image="ghcr.io/vwfox/matter-controller@sha256:fa7032ed68a776d3e110b0c2005036923021da96ab3d7a429c3ca1a7af2be2f8">
+    <env key="HTTP_PORT" value="8094"/>
+    <env key="MATTER_STORAGE" value="/data/.matter"/>
+    <env key="MATTER_STORE_ID" value="${config.storeId}"/>
+    <env key="MATTER_SPEC_DIR" value="/data/model"/>
+    <env key="MATTER_NET_IF" value="${config.netInterface}"/>
+    <env key="BLE_HCI" value="${config.bleAdapter}"/>
+    <env key="THREAD_DATASET" value="${config.threadDataset}"/>
+    <env key="DDSR_BROKER" value="${registry.url}"/>
+    <!-- below ${registry.public}, which already ends with /api: the route nodes, whose path ends with /nodes as the implementations' basePath begins -->
+    <env key="DDSR_ADVERTISE" value="${registry.public}/matter-controller"/>
+    <env key="DDSR_CLIENT_ID" value="${pod}"/>
+    <env key="DDSR_TOKEN_URI" value="${identity.token}"/>
+    <env key="DDSR_ISSUER" value="${identity.issuer}"/>
+    <env key="DDSR_AUDIENCE" value="matter-controller"/>
+    <env key="DDSR_SECRET_FILE" value="/run/secrets/matter_controller_client_secret"/>
+    <secrets name="matter_controller_client_secret" source="ddsr_client_secret" target="/run/secrets"/>
+    <volumes name="data" path="/data"/>
+  </containers>
+</app:AppPackage>

@@ -9,5 +9,12 @@
     <scopes>flow</scopes>
     <scopes>habits</scopes>
     <scopes>launcher</scopes>
+    <scopes>matter-bridge</scopes>
+    <scopes>matter-controller</scopes>
+    <scopes>powerline</scopes>
+    <scopes>shelly</scopes>
+    <scopes>tasmota</scopes>
+    <scopes>victron</scopes>
+    <scopes>zigbee</scopes>
   </sources>
 </app:CatalogSources>
