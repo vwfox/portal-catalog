@@ -11,10 +11,10 @@
      The pod stays in the portal's network: it needs the MQTT broker the devices talk to, at its
      address in the local network, nothing of the host's network. -->
 <app:AppPackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:app="https://iwoms.org/portal/app/1.0"
-    id="tasmota" version="0.2.1" kind="application" name="Tasmota" vendor="vwfox" license="EPL-2.0"
+    id="tasmota" version="0.2.2" kind="application" name="Tasmota" vendor="vwfox" license="EPL-2.0"
     homepage="https://github.com/vwfox/ddsr-tasmota-bridge" maturity="Vorschau" ownTokens="true"
     summary="Die Relais eines Tasmota-Geräts (Sonoff u. a.) als schaltbare Dienste der Service-Registry"
-    changes="Zugang zum MQTT-Broker: TLS (mqtts://), Benutzername und Passwort, Topic-Präfix. Ohne diese Angaben wie bisher.">
+    changes="MQTT-Broker auch über TLS (mqtts://) und mit Topic-Präfix. Ohne diese Angaben wie bisher. Benutzername und Passwort kann die Brücke, das Paket bietet sie an, sobald das Portal leere Geheimnisse zulässt.">
   <description>Bietet jedes Relais eines Tasmota-Geräts als Dienst der Service-Registry an, mit demselben Vertrag wie eine Zigbee-Lampe: einschalten, ausschalten, umschalten und Zustand lesen. Die Befehle gehen über den MQTT-Broker, mit dem das Gerät verbunden ist.
 Ist das Gerät offline, nimmt die Brücke seine Dienste nach kurzer Zeit zurück und bietet sie wieder an, sobald es sich meldet.</description>
   <categories>home</categories>
@@ -41,13 +41,9 @@ Ist das Gerät offline, nimmt die Brücke seine Dienste nach kurzer Zeit zurück
   <configuration name="deviceMac" label="MAC-Adresse" description="Steht als Eigenschaft an jedem Dienst, damit Verbraucher das Gerät erkennen." type="string" defaultValue="80:7d:3a:66:43:ac"/>
   <configuration name="relays" label="Anzahl der Relais" description="Wie viele Relais (POWER1 … POWERn) das Gerät hat." type="integer" required="true" defaultValue="8"/>
   <configuration name="commandTimeout" label="Wartezeit auf eine Antwort (ms)" description="So lange wartet die Brücke auf die Antwort des Geräts, bevor ein Aufruf fehlschlägt." type="integer" defaultValue="3000" advanced="true"/>
-  <configuration name="mqttUser" label="MQTT-Benutzername" description="Leer: ohne Anmeldung, wie bisher." type="string" defaultValue="" advanced="true"/>
-  <configuration name="mqttPassword" label="MQTT-Passwort" description="Passwort zum Benutzernamen. Über eine Adresse ohne TLS (mqtt://) geht es im Klartext durchs Netz; mit mqtts:// wird das Zertifikat des Brokers geprüft." type="secret" required="false" advanced="true"/>
   <configuration name="mqttPrefix" label="Topic-Präfix" description="Wird am Broker vor jedes Topic gesetzt, z. B. mqtt-proxy/zuhause/. Leer: die Topics der Geräte selbst." type="string" defaultValue="" advanced="true"/>
   <containers name="bridge" image="ghcr.io/vwfox/tasmota-bridge@sha256:9720355e98cddea048c8a24c4eae5dc269e745f64aea2fd2e686b6e7e938ad55">
     <env key="MQTT_URL" value="${config.mqttUrl}"/>
-    <env key="MQTT_USERNAME" value="${config.mqttUser}"/>
-    <env key="MQTT_PASSWORD" value="${config.mqttPassword}"/>
     <env key="MQTT_TOPIC_PREFIX" value="${config.mqttPrefix}"/>
     <env key="DEVICE_TOPIC" value="${config.deviceTopic}"/>
     <env key="DEVICE_ID" value="${config.deviceId}"/>
