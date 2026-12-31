@@ -9,10 +9,10 @@
      (ownTokens). The runtime never writes to Venus OS; it publishes only the keepalive that keeps
      Venus OS sending values. -->
 <app:AppPackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:app="https://iwoms.org/portal/app/1.0"
-    id="victron" version="0.2.0" kind="application" name="Victron" vendor="vwfox" license="EPL-2.0"
+    id="victron" version="0.2.1" kind="application" name="Victron" vendor="vwfox" license="EPL-2.0"
     homepage="https://github.com/vwfox/victron-model" maturity="Vorschau" ownTokens="true"
     summary="Batterie, Netz, PV und Wechselrichter einer Victron-Anlage als Dienste der Service-Registry"
-    changes="Erste Fassung im Portal: meldet sich mit eigenem Zugang an der Service-Registry an; aufgerufen wird über das Gateway des Portals.">
+    changes="Zugang zum MQTT-Broker: TLS (mqtts://), Benutzername und Passwort, Topic-Präfix. Ohne diese Angaben wie bisher.">
   <description>Liest eine Victron-Anlage mit GX-Gerät (Venus OS) über dessen MQTT-Broker mit und bietet jedes Gerät als Dienst der Service-Registry an: Batterie mit Zellen und Grenzwerten, Netzzähler, PV-Wechselrichter, MultiPlus und das Gesamtsystem.
 Nur lesend: Auf dem GX-Gerät wird nichts geändert. MQTT muss dort eingeschaltet sein (Einstellungen → Dienste → MQTT, ohne Anmeldung).</description>
   <categories>home</categories>
@@ -35,8 +35,14 @@ Nur lesend: Auf dem GX-Gerät wird nichts geändert. MQTT muss dort eingeschalte
   <requirements name="identity" namespace="identity" filter="(protocol=oidc)" access="read" onMissing="fail" label="Anmeldung"/>
   <configuration name="mqttUrl" label="MQTT des GX-Geräts" description="Adresse des MQTT-Brokers auf dem GX-Gerät (Venus OS), z. B. mqtt://192.168.60.192:1883." type="string" required="true" defaultValue="mqtt://192.168.60.192:1883"/>
   <configuration name="portalId" label="VRM-Portal-ID" description="Leer: die ID der ersten Nachricht. Nur nötig, wenn mehrere GX-Geräte am selben Broker hängen." type="string" defaultValue="" advanced="true"/>
-  <containers name="runtime" image="ghcr.io/vwfox/victron-bridge@sha256:1e82782ad555c074479dafd3d29d7d331eed4261907894a6370b2dd34c68d056">
+  <configuration name="mqttUser" label="MQTT-Benutzername" description="Leer: ohne Anmeldung, wie bisher." type="string" defaultValue="" advanced="true"/>
+  <configuration name="mqttPassword" label="MQTT-Passwort" description="Passwort zum Benutzernamen. Über eine Adresse ohne TLS (mqtt://) geht es im Klartext durchs Netz; mit mqtts:// wird das Zertifikat des Brokers geprüft." type="secret" required="false" advanced="true"/>
+  <configuration name="mqttPrefix" label="Topic-Präfix" description="Wird am Broker vor jedes Topic gesetzt, z. B. mqtt-proxy/zuhause/. Leer: die Topics der Geräte selbst." type="string" defaultValue="" advanced="true"/>
+  <containers name="runtime" image="ghcr.io/vwfox/victron-bridge@sha256:22755716c9476a3e2cecfb3bfeb8cb10f2fc3d6b2eb32da1f7ba71dcd1b5f439">
     <env key="MQTT_URL" value="${config.mqttUrl}"/>
+    <env key="MQTT_USERNAME" value="${config.mqttUser}"/>
+    <env key="MQTT_PASSWORD" value="${config.mqttPassword}"/>
+    <env key="MQTT_TOPIC_PREFIX" value="${config.mqttPrefix}"/>
     <env key="VICTRON_PORTAL_ID" value="${config.portalId}"/>
     <env key="DDSR_BROKER" value="${registry.url}"/>
     <!-- below ${registry.public}, which already ends with /api -->
