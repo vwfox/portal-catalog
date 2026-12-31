@@ -35,7 +35,7 @@ Nur lesend: Auf dem GX-Gerät wird nichts geändert. MQTT muss dort eingeschalte
   <requirements name="identity" namespace="identity" filter="(protocol=oidc)" access="read" onMissing="fail" label="Anmeldung"/>
   <configuration name="mqttUrl" label="MQTT des GX-Geräts" description="Adresse des MQTT-Brokers auf dem GX-Gerät (Venus OS), z. B. mqtt://192.168.60.192:1883." type="string" required="true" defaultValue="mqtt://192.168.60.192:1883"/>
   <configuration name="portalId" label="VRM-Portal-ID" description="Leer: die ID der ersten Nachricht. Nur nötig, wenn mehrere GX-Geräte am selben Broker hängen." type="string" defaultValue="" advanced="true"/>
-  <containers name="runtime" image="image:ghcr.io/vwfox/victron-model:0.2.0">
+  <containers name="runtime" image="image:ghcr.io/vwfox/victron-bridge:0.2.0">
     <env key="MQTT_URL" value="${config.mqttUrl}"/>
     <env key="VICTRON_PORTAL_ID" value="${config.portalId}"/>
     <env key="DDSR_BROKER" value="${registry.url}"/>

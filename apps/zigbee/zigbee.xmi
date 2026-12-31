@@ -43,7 +43,7 @@
   <requirements name="identity" namespace="identity" filter="(protocol=oidc)" access="read" onMissing="fail" label="Anmeldung"/>
   <configuration name="serialPort" label="Koordinator-Stick" description="Gerätepfad des Zigbee-Sticks am Rechner, am besten unter /dev/serial/by-id/ (bleibt gleich, auch wenn der Stick umgesteckt wird). Erlaubt sind /dev/serial/by-id/… und /dev/ttyUSB… oder /dev/ttyACM…." type="string" required="true" defaultValue="/dev/serial/by-id/usb-Itead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_V2_3c821b79b439ef11b5c15bf454516304-if00-port0"/>
   <configuration name="mqttUrl" label="MQTT für Tasten-Aktionen" description="MQTT-Broker, auf dem die Tastendrücke als Ereignisse (ActionEvent) verteilt werden, z. B. mqtt://192.168.60.106:1883. Leer: keine Ereignisse, die letzte Aktion steht nur im Zustand des Geräts." type="string" defaultValue="mqtt://192.168.60.106:1883"/>
-  <containers name="runtime" image="image:ghcr.io/vwfox/zigbee-model:0.2.0">
+  <containers name="runtime" image="image:ghcr.io/vwfox/zigbee-bridge:0.2.0">
     <env key="ZIGBEE_PORT" value="${config.serialPort}"/>
     <env key="DDSR_MQTT" value="${config.mqttUrl}"/>
     <env key="DDSR_BROKER" value="${registry.url}"/>

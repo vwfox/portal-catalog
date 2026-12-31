@@ -42,7 +42,7 @@ Die Adapter antworten nur auf Verwaltungsrahmen, die der Rechner nicht senden ka
   <configuration name="plc_ssh_key" label="SSH-Schlüssel für den Router" description="Privater Schlüssel (OpenSSH), dessen öffentlicher Teil auf dem Router mit dem erzwungenen Befehl der Brücke hinterlegt ist. Ganz einfügen, mit BEGIN- und END-Zeile; Zeilenumbrüche dürfen fehlen. Statt des Werts geht podman:NAME für ein vorhandenes Podman-Secret." type="secret" required="true"/>
   <configuration name="pollInterval" label="Abfrageabstand (Sekunden)" description="Wie oft die Brücke das Netz abfragt." type="integer" defaultValue="60" advanced="true"/>
   <configuration name="probeCount" label="Pings je Messung" description="Pings mit großer Nutzlast je Adresse vor jeder Abfrage, damit ruhende Verbindungen ihre wirkliche Rate zeigen; 0 schaltet die Messung ab." type="integer" defaultValue="200" advanced="true"/>
-  <containers name="bridge" image="image:ghcr.io/vwfox/powerline-model:0.2.0">
+  <containers name="bridge" image="image:ghcr.io/vwfox/powerline-bridge:0.2.0">
     <env key="PLC_ROUTER" value="${config.router}"/>
     <env key="PLC_SSH_KEY" value="/run/secrets/plc_ssh_key"/>
     <env key="POLL_INTERVAL" value="${config.pollInterval}"/>

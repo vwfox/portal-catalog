@@ -43,7 +43,7 @@ Beim Umzug einer bestehenden Brücke gehören ihre Daten (Verzeichnis matter, br
   <configuration name="netInterface" label="Netzwerk-Schnittstelle" description="Die Schnittstelle des Rechners für Matter und mDNS, z. B. eth0.60. Leer: alle." type="string" defaultValue="eth0.60"/>
   <configuration name="matterPort" label="UDP-Port von Matter" description="Über diesen Port sprechen die Matter-Apps mit der Brücke. Er ist im Netz des Rechners; ist er belegt, startet die Brücke nicht. Die Apps finden ihn per mDNS." type="string" defaultValue="5541" advanced="true"/>
   <configuration name="httpPort" label="Port der Statusseite" description="TCP-Port der Statusseite im Netz des Rechners." type="string" defaultValue="18990" advanced="true"/>
-  <containers name="bridge" image="image:ghcr.io/vwfox/ddsr-matter-bridge:0.2.0">
+  <containers name="bridge" image="image:ghcr.io/vwfox/matter-bridge:0.2.0">
     <env key="BRIDGE_BROKER" value="${registry.url}"/>
     <env key="BRIDGE_DATA" value="/data"/>
     <env key="BRIDGE_NAME" value="${config.name}"/>

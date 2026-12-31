@@ -34,7 +34,7 @@ Die Geräte müssen MQTT eingeschaltet haben und an den hier eingetragenen Broke
   <requirements name="registry" namespace="registry" filter="(&amp;(type=ddsr)(public=*))" access="read" onMissing="fail" label="Service-Registry"/>
   <requirements name="identity" namespace="identity" filter="(protocol=oidc)" access="read" onMissing="fail" label="Anmeldung"/>
   <configuration name="mqttUrl" label="MQTT-Broker der Geräte" description="Adresse des MQTT-Brokers, an den die Shelly-Geräte senden, z. B. mqtt://192.168.60.106:1883." type="string" required="true" defaultValue="mqtt://192.168.60.106:1883"/>
-  <containers name="runtime" image="image:ghcr.io/vwfox/shelly-model:0.2.0">
+  <containers name="runtime" image="image:ghcr.io/vwfox/shelly-bridge:0.2.0">
     <env key="MQTT_URL" value="${config.mqttUrl}"/>
     <env key="DDSR_BROKER" value="${registry.url}"/>
     <!-- below ${registry.public}, which already ends with /api -->
