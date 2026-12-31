@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ddsr-matter-bridge (github.com/vwfox/ddsr-matter-bridge): shows devices of the service registry
+     (Zigbee, Shelly, Victron, Matter …) as bridged Matter devices, e.g. in Apple Home. The image is
+     built by build-image.sh in ddsr-matter-bridge; tools/Catalog.java pins image:… to its digest
+     before signing.
+     A consumer of the registry: it reads the catalogue and the registry events with the token of
+     the application's own client (scope ddsr-broker). It calls the devices of other applications
+     through the gateway with a token for the audience their implementations name (scope=<app>);
+     the portal issues it only when the bridge's client holds a role of that application, e.g.
+     victron-reader: the operator gives those roles to the service account app-matter-bridge.
+     Devices of runtimes outside the portal (no BearerTokenScheme) are called without a token.
+     In the host's network: Matter and mDNS (UDP 5541, 5353) need the real network. The route
+     `status` leads to the status page (pairing code, commissioning window) and wants
+     matter-bridge.bridge:manage; a pod in the host's network has no name in the portal's network:
+     the operator leads it to the host (Darstellung → Ziel, http://host.containers.internal:18990).
+     The volume holds the bridge's Matter fabric, its pairing code and config.json. -->
+<app:AppPackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:app="https://iwoms.org/portal/app/1.0"
+    id="matter-bridge" version="0.2.0" kind="application" name="Matter-Brücke" vendor="vwfox" license="EPL-2.0"
+    homepage="https://github.com/vwfox/ddsr-matter-bridge" maturity="Vorschau" network="host"
+    summary="Geräte der Service-Registry als Matter-Geräte, etwa für Apple Home"
+    changes="Erste Fassung im Portal: liest die Service-Registry mit eigenem Zugang und ruft Geräte anderer Anwendungen über das Gateway mit einem Token für die jeweilige Anwendung auf.">
+  <description>Zeigt Geräte der Service-Registry (Zigbee, Shelly, Victron, Matter …) als überbrückte Matter-Geräte, sodass sie in Apple Home, Google Home und anderen Matter-Apps erscheinen: Lampen und Steckdosen zum Schalten, Sensoren mit ihren Messwerten.
+Geräte anderer Anwendungen des Portals ruft die Brücke mit eigenen Rechten auf: Der Administrator gibt dem Dienstkonto app-matter-bridge die Leserolle oder Bedienrolle der jeweiligen Anwendung.
+Beim Umzug einer bestehenden Brücke gehören ihre Daten (Verzeichnis matter, bridge.json, config.json) ins Volume, sonst muss sie in Apple Home neu gekoppelt werden.</description>
+  <categories>home</categories>
+  <keywords>matter</keywords>
+  <keywords>apple home</keywords>
+  <keywords>brücke</keywords>
+  <keywords>ddsr</keywords>
+  <permissions id="matter-bridge.bridge:manage" label="Matter-Brücke verwalten: Status, Kopplungscode, Kopplungsfenster"/>
+  <roles name="matter-bridge-admin" label="Matter-Brücke – verwalten">
+    <permissions>matter-bridge.bridge:manage</permissions>
+  </roles>
+  <capabilities namespace="portal.route">
+    <attributes key="name" value="status"/>
+    <attributes key="port" value="18990"/>
+    <attributes key="permission" value="matter-bridge.bridge:manage"/>
+    <attributes key="label" value="Matter-Brücke"/>
+  </capabilities>
+  <requirements name="registry" namespace="registry" filter="(type=ddsr)" access="read" onMissing="fail" label="Service-Registry"/>
+  <requirements name="identity" namespace="identity" filter="(protocol=oidc)" access="read" onMissing="fail" label="Anmeldung"/>
+  <configuration name="name" label="Name in Apple Home" description="Unter diesem Namen erscheint die Brücke in den Matter-Apps." type="string" defaultValue="DDSR Bridge"/>
+  <configuration name="netInterface" label="Netzwerk-Schnittstelle" description="Die Schnittstelle des Rechners für Matter und mDNS, z. B. eth0.60. Leer: alle." type="string" defaultValue="eth0.60"/>
+  <configuration name="matterPort" label="UDP-Port von Matter" description="Über diesen Port sprechen die Matter-Apps mit der Brücke. Er ist im Netz des Rechners; ist er belegt, startet die Brücke nicht. Die Apps finden ihn per mDNS." type="string" defaultValue="5541" advanced="true"/>
+  <configuration name="httpPort" label="Port der Statusseite" description="TCP-Port der Statusseite im Netz des Rechners." type="string" defaultValue="18990" advanced="true"/>
+  <containers name="bridge" image="image:ghcr.io/vwfox/ddsr-matter-bridge:0.2.0">
+    <env key="BRIDGE_BROKER" value="${registry.url}"/>
+    <env key="BRIDGE_DATA" value="/data"/>
+    <env key="BRIDGE_NAME" value="${config.name}"/>
+    <env key="BRIDGE_NET_IF" value="${config.netInterface}"/>
+    <env key="BRIDGE_MATTER_PORT" value="${config.matterPort}"/>
+    <env key="BRIDGE_HTTP_PORT" value="${config.httpPort}"/>
+    <env key="DDSR_CLIENT_ID" value="${pod}"/>
+    <env key="DDSR_TOKEN_URI" value="${identity.token}"/>
+    <env key="DDSR_SECRET_FILE" value="/run/secrets/matter_bridge_client_secret"/>
+    <secrets name="matter_bridge_client_secret" source="ddsr_client_secret" target="/run/secrets"/>
+    <volumes name="data" path="/data"/>
+  </containers>
+</app:AppPackage>
